@@ -13,6 +13,8 @@ concurrency:
 jobs:
   build_test_package:
     runs-on: ubuntu-latest
+    container:
+      image: maven:3.9-eclipse-temurin-17
     steps:
       - name: Show Java and Maven versions
         run: |
