@@ -42,6 +42,12 @@ public class ActivityService {
     private final Map<Long, ApiKey> apiKeys = new ConcurrentHashMap<>();
     private final AtomicLong apiKeyIdCounter = new AtomicLong();
 
+    private final DelayProvider delayProvider;
+
+    public ActivityService(DelayProvider delayProvider) {
+        this.delayProvider = delayProvider;
+    }
+
     public Activity createActivity(CreateActivityRequest request) {
         if (request.getEndTime().isBefore(request.getStartTime())) {
             throw new InvalidActivityDataException("活动结束时间不能早于开始时间。");
@@ -116,12 +122,15 @@ public class ActivityService {
     }
 
     private String hashApiKey(String apiKey, byte[] salt) {
+        // Strengthen hashing using PBKDF2WithHmacSHA256
         try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            md.update(salt);
-            byte[] hashedApiKey = md.digest(apiKey.getBytes(StandardCharsets.UTF_8));
-            return Base64.getEncoder().encodeToString(hashedApiKey);
-        } catch (NoSuchAlgorithmException e) {
+            javax.crypto.SecretKeyFactory skf = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            javax.crypto.spec.PBEKeySpec spec = new javax.crypto.spec.PBEKeySpec(
+                apiKey.toCharArray(), salt, 185000, 256
+            );
+            byte[] derived = skf.generateSecret(spec).getEncoded();
+            return Base64.getEncoder().encodeToString(derived);
+        } catch (Exception e) {
             throw new RuntimeException("无法创建API密钥哈希", e);
         }
     }
@@ -211,8 +220,7 @@ public class ActivityService {
         // Simulate fetching and ranking data
         log.info("正在为活动ID {} 生成排行榜...", activityId);
         try {
-            // Simulate database query delay
-            Thread.sleep(2000);
+            delayProvider.delayMillis(2000);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
