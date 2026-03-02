@@ -1,0 +1,87 @@
+{
+  "success": true,
+  "data": {
+    "totalClicks": 1250,
+    "totalConversions": 89,
+    "totalEarnings": 1256.78,
+    "todayEarnings": 45.50,
+    "yesterdayEarnings": 32.30,
+    "thisWeekEarnings": 189.60,
+    "thisMonthEarnings": 756.80,
+    "inviteCount": 15,
+    "conversionRate": 7.12,
+    "avgClickValue": 1.01,
+    "activeShortLinks": 5,
+    "rank": 28,
+    "totalUsers": 1250,
+    "growthRate": 15.6,
+    "stats": {
+      "daily": [
+        {
+          "date": "2026-01-20",
+          "clicks": 145,
+          "conversions": 12,
+          "earnings": 65.40
+        },
+        {
+          "date": "2026-01-21",
+          "clicks": 167,
+          "conversions": 14,
+          "earnings": 78.20
+        },
+        {
+          "date": "2026-01-22",
+          "clicks": 189,
+          "conversions": 16,
+          "earnings": 89.50
+        },
+        {
+          "date": "2026-01-23",
+          "clicks": 203,
+          "conversions": 17,
+          "earnings": 96.30
+        }
+      ],
+      "weekly": [
+        {
+          "week": "2026-W1",
+          "clicks": 892,
+          "conversions": 67,
+          "earnings": 456.70
+        },
+        {
+          "week": "2026-W2",
+          "clicks": 1034,
+          "conversions": 78,
+          "earnings": 523.40
+        },
+        {
+          "week": "2026-W3",
+          "clicks": 1250,
+          "conversions": 89,
+          "earnings": 656.80
+        }
+      ],
+      "monthly": [
+        {
+          "month": "2025-11",
+          "clicks": 2340,
+          "conversions": 156,
+          "earnings": 1234.50
+        },
+        {
+          "month": "2025-12",
+          "clicks": 3456,
+          "conversions": 234,
+          "earnings": 1890.60
+        },
+        {
+          "month": "2026-01",
+          "clicks": 1250,
+          "conversions": 89,
+          "earnings": 656.80
+        }
+      ]
+    }
+  }
+}

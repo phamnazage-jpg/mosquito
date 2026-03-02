@@ -1,8 +1,14 @@
 package com.mosquito.project.dto;
 
+import lombok.NoArgsConstructor;
+
+import java.io.Serializable;
 import java.util.List;
 
-public class ActivityStatsResponse {
+@NoArgsConstructor
+public class ActivityStatsResponse implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private long totalParticipants;
     private long totalShares;
@@ -38,7 +44,10 @@ public class ActivityStatsResponse {
         this.dailyStats = dailyStats;
     }
 
-    public static class DailyStats {
+    @NoArgsConstructor
+    public static class DailyStats implements Serializable {
+
+        private static final long serialVersionUID = 1L;
         private String date;
         private int participants;
         private int shares;

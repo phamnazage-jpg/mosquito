@@ -1,6 +1,6 @@
 package com.mosquito.project.config;
 
-import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.test.context.TestConfiguration;
 import redis.embedded.RedisServer;
 
 import jakarta.annotation.PostConstruct;
@@ -8,7 +8,7 @@ import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.net.ServerSocket;
 
-@Configuration
+@TestConfiguration
 public class EmbeddedRedisConfiguration {
 
     private RedisServer redisServer;

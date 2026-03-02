@@ -8,5 +8,6 @@ import java.util.Optional;
 
 public interface DailyActivityStatsRepository extends JpaRepository<DailyActivityStatsEntity, Long> {
     Optional<DailyActivityStatsEntity> findByActivityIdAndStatDate(Long activityId, LocalDate statDate);
-}
 
+    java.util.List<DailyActivityStatsEntity> findByActivityIdOrderByStatDateAsc(Long activityId);
+}

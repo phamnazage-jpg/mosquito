@@ -1,0 +1,3 @@
+ALTER TABLE short_links ADD COLUMN IF NOT EXISTS activity_id BIGINT;
+ALTER TABLE short_links ADD COLUMN IF NOT EXISTS inviter_user_id BIGINT;
+

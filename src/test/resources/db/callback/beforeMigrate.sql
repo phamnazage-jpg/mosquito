@@ -1,0 +1,3 @@
+-- Idempotent domain setup for H2
+DROP DOMAIN IF EXISTS JSONB;
+CREATE DOMAIN JSONB AS TEXT;

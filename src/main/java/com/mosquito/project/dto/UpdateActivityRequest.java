@@ -3,8 +3,11 @@ package com.mosquito.project.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.NoArgsConstructor;
+
 import java.time.ZonedDateTime;
 
+@NoArgsConstructor
 public class UpdateActivityRequest {
 
     @NotBlank(message = "活动名称不能为空")

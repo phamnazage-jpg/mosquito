@@ -1,6 +1,6 @@
 package com.mosquito.project.service;
 
-import com.mosquito.project.config.EmbeddedRedisConfiguration;
+import com.mosquito.project.config.TestCacheConfig;
 import com.mosquito.project.domain.Activity;
 import com.mosquito.project.dto.CreateActivityRequest;
 import org.junit.jupiter.api.AfterEach;
@@ -16,7 +16,11 @@ import java.util.Objects;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @SpringBootTest
-@Import(EmbeddedRedisConfiguration.class)
+@Import({TestCacheConfig.class})
+@org.springframework.test.context.TestPropertySource(properties = {
+    "spring.flyway.enabled=false",
+    "spring.jpa.hibernate.ddl-auto=create-drop"
+})
 class ActivityServiceCacheTest {
 
     @Autowired

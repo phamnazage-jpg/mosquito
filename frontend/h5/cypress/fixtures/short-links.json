@@ -1,0 +1,44 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": "1",
+      "shortCode": "abc123",
+      "shortUrl": "https://mosquito.com/s/abc123",
+      "originalUrl": "https://example.com/landing-page",
+      "campaign": "test-campaign",
+      "totalClicks": 125,
+      "uniqueClicks": 98,
+      "conversions": 9,
+      "conversionRate": 7.2,
+      "createdAt": "2026-01-20T10:00:00Z",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "2",
+      "shortCode": "def456",
+      "shortUrl": "https://mosquito.com/s/def456",
+      "originalUrl": "https://example.com/product-page",
+      "campaign": "product-promo",
+      "totalClicks": 89,
+      "uniqueClicks": 76,
+      "conversions": 5,
+      "conversionRate": 5.6,
+      "createdAt": "2026-01-18T15:30:00Z",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "3",
+      "shortCode": "ghi789",
+      "shortUrl": "https://mosquito.com/s/ghi789",
+      "originalUrl": "https://example.com/special-offer",
+      "campaign": "special-offer",
+      "totalClicks": 234,
+      "uniqueClicks": 198,
+      "conversions": 28,
+      "conversionRate": 12.0,
+      "createdAt": "2026-01-15T09:00:00Z",
+      "status": "ACTIVE"
+    }
+  ]
+}

@@ -11,6 +11,14 @@ import java.sql.SQLException;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
+@org.springframework.context.annotation.Import({
+    com.mosquito.project.config.TestCacheConfig.class
+})
+@org.springframework.test.context.TestPropertySource(properties = {
+    "spring.cache.type=NONE",
+    "spring.flyway.enabled=false",
+    "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration,org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration"
+})
 class SchemaVerificationTest {
 
     @Autowired
@@ -60,4 +68,14 @@ class SchemaVerificationTest {
 
         assertTrue(tableExists, "Table 'daily_activity_stats' should exist in the database schema.");
     }
+
+    @Test
+    void processedCallbacksTableExists() throws SQLException {
+        boolean tableExists = jdbcTemplate.query("SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'PROCESSED_CALLBACKS'", (ResultSet rs) -> {
+            return rs.next();
+        });
+
+        assertTrue(tableExists, "Table 'processed_callbacks' should exist in the database schema.");
+    }
+
 }

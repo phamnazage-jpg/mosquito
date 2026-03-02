@@ -1,0 +1,63 @@
+{
+  "success": true,
+  "data": {
+    "level1Count": 8,
+    "level2Count": 12,
+    "level3Count": 6,
+    "totalTeamMembers": 26,
+    "totalTeamEarnings": 3456.78,
+    "teamConversionRate": 8.9,
+    "teamGrowthRate": 23.5,
+    "topPerformers": [
+      {
+        "userId": "1",
+        "nickname": "小明",
+        "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=user1",
+        "level": 1,
+        "earnings": 456.70,
+        "inviteCount": 12
+      },
+      {
+        "userId": "2",
+        "nickname": "小红",
+        "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=user2",
+        "level": 2,
+        "earnings": 234.50,
+        "inviteCount": 8
+      }
+    ],
+    "recentJoins": [
+      {
+        "userId": "3",
+        "nickname": "小张",
+        "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=user3",
+        "level": 1,
+        "joinedAt": "2026-01-22T14:30:00Z"
+      },
+      {
+        "userId": "4",
+        "nickname": "小李",
+        "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed/user4",
+        "level": 1,
+        "joinedAt": "2026-01-21T09:15:00Z"
+      }
+    ],
+    "levelDistribution": {
+      "level1": {
+        "count": 8,
+        "percentage": 30.8,
+        "earnings": 1234.50
+      },
+      "level2": {
+        "count": 12,
+        "percentage": 46.2,
+        "earnings": 1678.20
+      },
+      "level3": {
+        "count": 6,
+        "percentage": 23.0,
+        "earnings": 544.08
+      }
+    }
+  }
+}

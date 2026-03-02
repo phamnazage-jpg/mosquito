@@ -1,6 +1,4 @@
 spring:
-  profiles:
-    active: prod
   redis:
     host: ${REDIS_HOST:localhost}
     port: ${REDIS_PORT:6379}
@@ -9,4 +7,6 @@ spring:
 logging:
   level:
     root: INFO
-
+app:
+  security:
+    encryption-key: ${APP_SECURITY_ENCRYPTION_KEY}

@@ -20,10 +20,10 @@ public class ActivityEntity {
     @Column(name = "end_time_utc", nullable = false)
     private OffsetDateTime endTimeUtc;
 
-    @Column(name = "target_users_config", columnDefinition = "jsonb")
+    @Column(name = "target_users_config")
     private String targetUsersConfig;
 
-    @Column(name = "page_content_config", columnDefinition = "jsonb")
+    @Column(name = "page_content_config")
     private String pageContentConfig;
 
     @Column(name = "reward_calculation_mode", length = 50)
@@ -59,4 +59,3 @@ public class ActivityEntity {
     public OffsetDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(OffsetDateTime updatedAt) { this.updatedAt = updatedAt; }
 }
-

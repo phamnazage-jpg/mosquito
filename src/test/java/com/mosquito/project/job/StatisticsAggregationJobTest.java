@@ -22,6 +22,9 @@ class StatisticsAggregationJobTest {
     @Mock
     private ActivityService activityService;
 
+    @Mock
+    private com.mosquito.project.persistence.repository.DailyActivityStatsRepository dailyActivityStatsRepository;
+
     @InjectMocks
     private StatisticsAggregationJob statisticsAggregationJob;
 

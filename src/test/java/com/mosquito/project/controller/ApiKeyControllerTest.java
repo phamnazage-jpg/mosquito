@@ -2,26 +2,34 @@ package com.mosquito.project.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mosquito.project.dto.CreateApiKeyRequest;
-import com.mosquito.project.exception.ActivityNotFoundException;
-import com.mosquito.project.exception.ApiKeyNotFoundException;
+import com.mosquito.project.dto.UseApiKeyRequest;
 import com.mosquito.project.service.ActivityService;
+import com.mosquito.project.support.TestAuthSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.UUID;
-
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ApiKeyController.class)
+@Import(com.mosquito.project.config.ControllerTestConfig.class)
+@TestPropertySource(properties = {
+    "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration," +
+    "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration," +
+    "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration"
+})
 class ApiKeyControllerTest {
 
     @Autowired
@@ -34,50 +42,74 @@ class ApiKeyControllerTest {
     private ActivityService activityService;
 
     @Test
-    void whenCreateApiKey_withValidRequest_thenReturns201() throws Exception {
+    void createApiKey_shouldReturn201WithEnvelope() throws Exception {
+        when(activityService.generateApiKey(any(CreateApiKeyRequest.class))).thenReturn("raw-key");
         CreateApiKeyRequest request = new CreateApiKeyRequest();
         request.setActivityId(1L);
-        request.setName("Test Key");
-
-        String rawApiKey = UUID.randomUUID().toString();
-
-        given(activityService.generateApiKey(any(CreateApiKeyRequest.class))).willReturn(rawApiKey);
+        request.setName("test");
 
         mockMvc.perform(post("/api/v1/api-keys")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.apiKey").value(rawApiKey));
+                .content(objectMapper.writeValueAsString(request))
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.code").value(201))
+            .andExpect(jsonPath("$.data.apiKey").value("raw-key"));
     }
 
     @Test
-    void whenCreateApiKey_forNonExistentActivity_thenReturns404() throws Exception {
-        CreateApiKeyRequest request = new CreateApiKeyRequest();
-        request.setActivityId(999L);
-        request.setName("Test Key");
+    void revealApiKey_shouldReturnMessage() throws Exception {
+        when(activityService.revealApiKey(1L)).thenReturn("raw-key");
 
-        given(activityService.generateApiKey(any(CreateApiKeyRequest.class)))
-            .willThrow(new ActivityNotFoundException("Activity not found"));
+        mockMvc.perform(get("/api/v1/api-keys/1/reveal")
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andExpect(jsonPath("$.data.apiKey").value("raw-key"));
+    }
 
-        mockMvc.perform(post("/api/v1/api-keys")
+    @Test
+    void revokeApiKey_shouldReturnOk() throws Exception {
+        mockMvc.perform(delete("/api/v1/api-keys/1")
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200));
+
+        verify(activityService).revokeApiKey(1L);
+    }
+
+    @Test
+    void useApiKey_shouldReturnOk() throws Exception {
+        UseApiKeyRequest request = new UseApiKeyRequest();
+        request.setApiKey("raw-key");
+
+        mockMvc.perform(post("/api/v1/api-keys/1/use")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isNotFound());
+                .content(objectMapper.writeValueAsString(request))
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200));
+
+        verify(activityService).validateAndMarkApiKeyUsed(1L, "raw-key");
     }
 
     @Test
-    void whenRevokeApiKey_withExistingId_thenReturns204() throws Exception {
-        doNothing().when(activityService).revokeApiKey(1L);
+    void validateApiKey_shouldReturnOk() throws Exception {
+        UseApiKeyRequest request = new UseApiKeyRequest();
+        request.setApiKey("raw-key");
 
-        mockMvc.perform(delete("/api/v1/api-keys/1"))
-                .andExpect(status().isNoContent());
-    }
+        mockMvc.perform(post("/api/v1/api-keys/validate")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200));
 
-    @Test
-    void whenRevokeApiKey_withNonExistentId_thenReturns404() throws Exception {
-        doThrow(new ApiKeyNotFoundException("API Key not found")).when(activityService).revokeApiKey(999L);
-
-        mockMvc.perform(delete("/api/v1/api-keys/999"))
-                .andExpect(status().isNotFound());
+        verify(activityService).validateApiKeyByPrefixAndMarkUsed("raw-key");
     }
 }

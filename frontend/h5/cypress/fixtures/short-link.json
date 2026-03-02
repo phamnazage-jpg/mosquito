@@ -1,0 +1,42 @@
+{
+  "success": true,
+  "data": {
+    "id": "1",
+    "shortCode": "abc123",
+    "shortUrl": "https://mosquito.com/s/abc123",
+    "originalUrl": "https://example.com/landing-page",
+    "campaign": "test-campaign",
+    "totalClicks": 125,
+    "uniqueClicks": 98,
+    "conversions": 9,
+    "conversionRate": 7.2,
+    "createdAt": "2026-01-20T10:00:00Z",
+    "expiresAt": "2026-04-20T10:00:00Z",
+    "status": "ACTIVE",
+    "qrCode": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "statistics": {
+      "daily": [
+        {
+          "date": "2026-01-20",
+          "clicks": 25,
+          "conversions": 2
+        },
+        {
+          "date": "2026-01-21",
+          "clicks": 32,
+          "conversions": 3
+        },
+        {
+          "date": "2026-22",
+          "clicks": 28,
+          "conversions": 2
+        },
+        {
+          "date": "2026-01-23",
+          "clicks": 40,
+          "conversions": 2
+        }
+      ]
+    }
+  }
+}

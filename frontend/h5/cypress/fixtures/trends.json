@@ -1,0 +1,95 @@
+{
+  "success": true,
+  "data": {
+    "dailyStats": [
+      {
+        "date": "2026-01-20",
+        "clicks": 145,
+        "conversions": 12,
+        "earnings": 65.40,
+        "conversionRate": 8.28
+      },
+      {
+        "date": "2026-01-21",
+        "clicks": 167,
+        "conversions": 14,
+        "earnings": 78.20,
+        "conversionRate": 8.38
+      },
+      {
+        "date": "2026-01-22",
+        "clicks": 189,
+        "conversions": 16,
+        "earnings": 89.50,
+        "conversionRate": 8.47
+      },
+      {
+        "date": "2026-01-23",
+        "clicks": 203,
+        "conversions": 17,
+        "earnings": 96.30,
+        "conversionRate": 8.37
+      }
+    ],
+    "weeklyStats": [
+      {
+        "week": "2026-W1",
+        "startDate": "2026-01-04",
+        "endDate": "2026-01-10",
+        "clicks": 892,
+        "conversions": 67,
+        "earnings": 456.70,
+        "conversionRate": 7.51
+      },
+      {
+        "week": "2026-W2",
+        "startDate": "2026-01-11",
+        "endDate": "2026-01-17",
+        "clicks": 1034,
+        "conversions": 78,
+        "earnings": 523.40,
+        "conversionRate": 7.54
+      },
+      {
+        "week": "2026-W3",
+        "startDate": "2026-01-18",
+        "endDate": "2026-01-24",
+        "clicks": 1250,
+        "conversions": 89,
+        "earnings": 656.80,
+        "conversionRate": 7.12
+      }
+    ],
+    "monthlyStats": [
+      {
+        "month": "2025-11",
+        "clicks": 2340,
+        "conversions": 156,
+        "earnings": 1234.50,
+        "conversionRate": 6.67
+      },
+      {
+        "month": "2025-12",
+        "clicks": 3456,
+        "conversions": 234,
+        "earnings": 1890.60,
+        "conversionRate": 6.77
+      },
+      {
+        "month": "2026-01",
+        "clicks": 1250,
+        "conversions": 89,
+        "earnings": 656.80,
+        "conversionRate": 7.12
+      }
+    ],
+    "trends": {
+      "clickGrowth": 15.6,
+      "conversionGrowth": 8.9,
+      "earningsGrowth": 23.4,
+      "forecastClicks": 1450,
+      "forecastConversions": 98,
+      "forecastEarnings": 780.50
+    }
+  }
+}

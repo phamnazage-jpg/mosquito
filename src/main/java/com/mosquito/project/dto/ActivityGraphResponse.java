@@ -1,8 +1,14 @@
 package com.mosquito.project.dto;
 
+import lombok.NoArgsConstructor;
+
+import java.io.Serializable;
 import java.util.List;
 
-public class ActivityGraphResponse {
+@NoArgsConstructor
+public class ActivityGraphResponse implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private List<Node> nodes;
     private List<Edge> edges;
@@ -28,7 +34,10 @@ public class ActivityGraphResponse {
         this.edges = edges;
     }
 
-    public static class Node {
+    @NoArgsConstructor
+    public static class Node implements Serializable {
+
+        private static final long serialVersionUID = 1L;
         private String id;
         private String label;
 
@@ -54,7 +63,10 @@ public class ActivityGraphResponse {
         }
     }
 
-    public static class Edge {
+    @NoArgsConstructor
+    public static class Edge implements Serializable {
+
+        private static final long serialVersionUID = 1L;
         private String from;
         private String to;
 

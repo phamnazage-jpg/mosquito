@@ -6,18 +6,18 @@
 
 ### 核心服务与数据库
 
-- [ ] **BE-DB-06**: 创建 `short_links` 表的数据库迁移脚本。
-- [ ] **BE-DB-07**: 为 `invitations` 表增加 `status` 字段的数据库迁移脚本。
-- [ ] **BE-SVC-01**: 实现短链接生成服务，包括 `POST /api/v1/internal/shorten` 内部接口。
-- [ ] **BE-SVC-02**: 实现短链接重定向的公共接口 `GET /r/{code}`。
-- [ ] **BE-SVC-03**: 实现海报生成服务 `GET /api/v1/me/poster`，需支持图片和JSON两种返回模式。
+- [x] **BE-DB-06**: 创建 `short_links` 表的数据库迁移脚本。
+- [x] **BE-DB-07**: 为 `invitations` 表增加 `status` 字段的数据库迁移脚本。（实现为 `user_invites.status`）
+- [x] **BE-SVC-01**: 实现短链接生成服务，包括 `POST /api/v1/internal/shorten` 内部接口。
+- [x] **BE-SVC-02**: 实现短链接重定向的公共接口 `GET /r/{code}`。
+- [x] **BE-SVC-03**: 实现海报生成服务 `GET /api/v1/me/poster`，需支持图片和JSON两种返回模式。
 
 ### API & 业务逻辑
 
-- [ ] **BE-API-11**: 实现获取用户专属邀请信息 (`GET /api/v1/me/invitation-info`) 的业务逻辑。
-- [ ] **BE-API-12**: 实现获取邀请好友列表 (`GET /api/v1/me/invited-friends`) 的业务逻辑，包含分页和隐私处理。
-- [ ] **BE-API-13**: 实现获取用户奖励列表 (`GET /api/v1/me/rewards`) 的业务逻辑，包含分页。
-- [ ] **BE-TEST-03**: 为所有用户端相关的API Endpoints 编写单元测试和集成测试。
+- [x] **BE-API-11**: 实现获取用户专属邀请信息 (`GET /api/v1/me/invitation-info`) 的业务逻辑。
+- [x] **BE-API-12**: 实现获取邀请好友列表 (`GET /api/v1/me/invited-friends`) 的业务逻辑，包含分页和隐私处理。
+- [x] **BE-API-13**: 实现获取用户奖励列表 (`GET /api/v1/me/rewards`) 的业务逻辑，包含分页。
+- [x] **BE-TEST-03**: 为所有用户端相关的API Endpoints 编写单元测试和集成测试。
 
 ## 前端 (Frontend)
 

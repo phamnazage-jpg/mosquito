@@ -1,0 +1,23 @@
+{
+  "success": true,
+  "data": {
+    "inviteCode": "INVITE123",
+    "inviteLink": "https://mosquito.com/invite/INVITE123",
+    "qrCode": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "shareText": "我正在使用蚊子项目，邀请你也来加入！点击链接：https://mosquito.com/invite/INVITE123",
+    "campaigns": [
+      {
+        "id": "1",
+        "name": "新用户专享活动",
+        "reward": 10.00,
+        "endDate": "2026-02-23T23:59:59Z"
+      },
+      {
+        "id": "2",
+        "name": "春节特惠活动",
+        "reward": 15.00,
+        "endDate": "2026-02-28T23:59:59Z"
+      }
+    ]
+  }
+}
