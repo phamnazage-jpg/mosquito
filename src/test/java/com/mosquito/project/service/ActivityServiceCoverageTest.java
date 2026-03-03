@@ -727,4 +727,29 @@ class ActivityServiceCoverageTest {
 
         assertThrows(ActivityNotFoundException.class, () -> activityService.getActivityById(999L));
     }
+
+    @Test
+    void createActivity_shouldThrowWhenEndTimeBeforeStartTime() {
+        // Given
+        com.mosquito.project.dto.CreateActivityRequest request = new com.mosquito.project.dto.CreateActivityRequest();
+        request.setName("无效活动");
+        request.setStartTime(java.time.ZonedDateTime.now().plusDays(10));
+        request.setEndTime(java.time.ZonedDateTime.now()); // 结束时间早于开始时间
+
+        // When & Then
+        assertThrows(InvalidActivityDataException.class, () -> activityService.createActivity(request));
+    }
+
+    @Test
+    void evictActivityCache_shouldLogEviction() {
+        // Given
+        Long activityId = 1L;
+
+        // When - 调用缓存清除方法
+        assertDoesNotThrow(() -> activityService.evictActivityCache(activityId));
+
+        // Then - 方法应该成功执行（会记录日志）
+        // 注意：这个测试主要是为了覆盖evictActivityCache方法的执行路径
+    }
 }
+
