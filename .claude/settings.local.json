@@ -90,7 +90,11 @@
       "Bash(mvn clean test jacoco:report -DskipTests=false 2>&1 | tail -100)",
       "Bash(mvn test -Dtest=ShortLinkControllerTest 2>&1 | tail -50)",
       "Bash(mvn clean test jacoco:report 2>&1 | grep -A 20 \"Results:\" | head -25)",
-      "Bash(mvn clean test jacoco:report 2>&1 | tail -100)"
+      "Bash(mvn clean test jacoco:report 2>&1 | tail -100)",
+      "Bash(git commit -m \"test: 提升Controller测试覆盖率 - 新增IP提取和分页边界测试\n\n- ShortLinkController: 新增3个测试覆盖IP地址提取逻辑\n  * X-Forwarded-For头部处理\n  * RemoteAddr回退逻辑\n  * 空白X-Forwarded-For处理\n  \n- UserExperienceController: 新增4个测试覆盖分页边界条件\n  * size=0时返回空列表\n  * 负数page处理\n  * Math.max边界逻辑\n  \n覆盖率提升：\n- 总体分支覆盖率: 62% → 63%\n- Controller包: 73% → 80% \\(+7%\\)\n- 新增测试用例: 7个\n- 距离70%目标: 还需44个分支\")",
+      "Bash(mvn test -Dtest=ShareTrackingControllerTest 2>&1 | tail -30)",
+      "Bash(mvn clean test jacoco:report 2>&1 | grep -E \"Tests run:|Total\" | tail -5)",
+      "Bash(git add -A && git commit -m \"test: 提升ShareTrackingController测试覆盖率\n\n- 新增2个测试覆盖时间范围和参数处理\n  * getShareMetrics提供时间范围的场景\n  * registerShareSource处理null参数的场景\n  \n覆盖率提升：\n- 总体分支覆盖率: 63% → 63.3% \\(+2个分支\\)\n- Controller包: 80% → 84% \\(+4%\\)\n- ShareTrackingController: 70% → 更高\n- 新增测试用例: 2个\n- 距离70%目标: 还需42个分支\")"
     ]
   }
 }

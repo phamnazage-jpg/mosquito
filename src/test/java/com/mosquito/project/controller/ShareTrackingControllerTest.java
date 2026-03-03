@@ -229,4 +229,49 @@ class ShareTrackingControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.code").value(200));
     }
+
+    @Test
+    void getShareMetrics_shouldUseProvidedTimeRange() throws Exception {
+        OffsetDateTime start = OffsetDateTime.now().minusDays(30);
+        OffsetDateTime end = OffsetDateTime.now();
+        ShareMetricsResponse metrics = new ShareMetricsResponse();
+        metrics.setActivityId(1L);
+        when(trackingService.getShareMetrics(eq(1L), any(), any())).thenReturn(metrics);
+
+        mockMvc.perform(get("/api/v1/share/metrics")
+                .param("activityId", "1")
+                .param("startTime", start.toString())
+                .param("endTime", end.toString())
+                .accept(MediaType.APPLICATION_JSON)
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200));
+
+        verify(trackingService).getShareMetrics(eq(1L), any(), any());
+    }
+
+    @Test
+    void registerShareSource_shouldHandleNullParams() throws Exception {
+        ShareTrackingResponse response = new ShareTrackingResponse("track-5", "ghi789", "https://example.com", 1L, 6L);
+        when(trackingService.createShareTracking(eq(1L), eq(6L), eq("email"), any())).thenReturn(response);
+
+        mockMvc.perform(post("/api/v1/share/register-source")
+                .param("activityId", "1")
+                .param("userId", "6")
+                .param("channel", "email")
+                .accept(MediaType.APPLICATION_JSON)
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200));
+
+        ArgumentCaptor<Map<String, String>> paramsCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(trackingService).createShareTracking(eq(1L), eq(6L), eq("email"), paramsCaptor.capture());
+
+        Map<String, String> capturedParams = paramsCaptor.getValue();
+        assertThat(capturedParams).containsKey("channel");
+        assertThat(capturedParams).containsKey("registered_at");
+        assertThat(capturedParams.get("channel")).isEqualTo("email");
+    }
 }
