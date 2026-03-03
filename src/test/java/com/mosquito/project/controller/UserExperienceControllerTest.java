@@ -240,4 +240,74 @@ class UserExperienceControllerTest {
             .andExpect(jsonPath("$.code").value(200))
             .andExpect(jsonPath("$.data.title").value("自定义模板"));
     }
+
+    @Test
+    void shouldHandleZeroOrNegativeSize_inInvitedFriends() throws Exception {
+        UserInviteEntity a = new UserInviteEntity(); a.setInviteeUserId(10L); a.setStatus("clicked");
+        UserInviteEntity b = new UserInviteEntity(); b.setInviteeUserId(11L); b.setStatus("registered");
+        when(userInviteRepository.findByActivityIdAndInviterUserId(anyLong(), anyLong())).thenReturn(List.of(a, b));
+
+        mockMvc.perform(get("/api/v1/me/invited-friends")
+                .param("activityId", "1")
+                .param("userId", "2")
+                .param("page", "0")
+                .param("size", "0")
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andExpect(jsonPath("$.data").isEmpty());
+    }
+
+    @Test
+    void shouldHandleZeroOrNegativeSize_inRewards() throws Exception {
+        var r1 = new com.mosquito.project.persistence.entity.UserRewardEntity(); r1.setType("points"); r1.setPoints(100); r1.setCreatedAt(java.time.OffsetDateTime.now());
+        var r2 = new com.mosquito.project.persistence.entity.UserRewardEntity(); r2.setType("coupon"); r2.setPoints(0); r2.setCreatedAt(java.time.OffsetDateTime.now().minusDays(1));
+        when(userRewardRepository.findByActivityIdAndUserIdOrderByCreatedAtDesc(anyLong(), anyLong())).thenReturn(java.util.List.of(r1, r2));
+
+        mockMvc.perform(get("/api/v1/me/rewards")
+                .param("activityId", "1")
+                .param("userId", "2")
+                .param("page", "0")
+                .param("size", "0")
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andExpect(jsonPath("$.data").isEmpty());
+    }
+
+    @Test
+    void shouldHandleNegativePage_inInvitedFriends() throws Exception {
+        UserInviteEntity a = new UserInviteEntity(); a.setInviteeUserId(10L); a.setStatus("clicked");
+        when(userInviteRepository.findByActivityIdAndInviterUserId(anyLong(), anyLong())).thenReturn(List.of(a));
+
+        mockMvc.perform(get("/api/v1/me/invited-friends")
+                .param("activityId", "1")
+                .param("userId", "2")
+                .param("page", "-1")
+                .param("size", "20")
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andExpect(jsonPath("$.data[0].status").value("clicked"));
+    }
+
+    @Test
+    void shouldHandleNegativePage_inRewards() throws Exception {
+        var r1 = new com.mosquito.project.persistence.entity.UserRewardEntity(); r1.setType("points"); r1.setPoints(100); r1.setCreatedAt(java.time.OffsetDateTime.now());
+        when(userRewardRepository.findByActivityIdAndUserIdOrderByCreatedAtDesc(anyLong(), anyLong())).thenReturn(java.util.List.of(r1));
+
+        mockMvc.perform(get("/api/v1/me/rewards")
+                .param("activityId", "1")
+                .param("userId", "2")
+                .param("page", "-1")
+                .param("size", "20")
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andExpect(jsonPath("$.data[0].type").value("points"));
+    }
 }

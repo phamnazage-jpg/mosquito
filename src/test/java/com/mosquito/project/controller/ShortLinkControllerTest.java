@@ -130,4 +130,45 @@ class ShortLinkControllerTest {
         mockMvc.perform(get("/r/mal12345"))
             .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void shouldExtractIpFromXForwardedFor() throws Exception {
+        ShortLinkEntity e = new ShortLinkEntity();
+        e.setCode("ip12345");
+        e.setOriginalUrl("https://example.com/page");
+        when(shortLinkService.findByCode("ip12345")).thenReturn(Optional.of(e));
+        when(urlValidator.isAllowedUrl("https://example.com/page")).thenReturn(true);
+
+        mockMvc.perform(get("/r/ip12345")
+                .header("X-Forwarded-For", "203.0.113.1, 198.51.100.1"))
+            .andExpect(status().isFound())
+            .andExpect(header().string("Location", "https://example.com/page"));
+    }
+
+    @Test
+    void shouldUseRemoteAddrWhenNoXForwardedFor() throws Exception {
+        ShortLinkEntity e = new ShortLinkEntity();
+        e.setCode("remote123");
+        e.setOriginalUrl("https://example.com/page");
+        when(shortLinkService.findByCode("remote123")).thenReturn(Optional.of(e));
+        when(urlValidator.isAllowedUrl("https://example.com/page")).thenReturn(true);
+
+        mockMvc.perform(get("/r/remote123"))
+            .andExpect(status().isFound())
+            .andExpect(header().string("Location", "https://example.com/page"));
+    }
+
+    @Test
+    void shouldHandleBlankXForwardedFor() throws Exception {
+        ShortLinkEntity e = new ShortLinkEntity();
+        e.setCode("blank123");
+        e.setOriginalUrl("https://example.com/page");
+        when(shortLinkService.findByCode("blank123")).thenReturn(Optional.of(e));
+        when(urlValidator.isAllowedUrl("https://example.com/page")).thenReturn(true);
+
+        mockMvc.perform(get("/r/blank123")
+                .header("X-Forwarded-For", "   "))
+            .andExpect(status().isFound())
+            .andExpect(header().string("Location", "https://example.com/page"));
+    }
 }
