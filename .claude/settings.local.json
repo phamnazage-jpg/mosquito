@@ -94,7 +94,10 @@
       "Bash(git commit -m \"test: 提升Controller测试覆盖率 - 新增IP提取和分页边界测试\n\n- ShortLinkController: 新增3个测试覆盖IP地址提取逻辑\n  * X-Forwarded-For头部处理\n  * RemoteAddr回退逻辑\n  * 空白X-Forwarded-For处理\n  \n- UserExperienceController: 新增4个测试覆盖分页边界条件\n  * size=0时返回空列表\n  * 负数page处理\n  * Math.max边界逻辑\n  \n覆盖率提升：\n- 总体分支覆盖率: 62% → 63%\n- Controller包: 73% → 80% \\(+7%\\)\n- 新增测试用例: 7个\n- 距离70%目标: 还需44个分支\")",
       "Bash(mvn test -Dtest=ShareTrackingControllerTest 2>&1 | tail -30)",
       "Bash(mvn clean test jacoco:report 2>&1 | grep -E \"Tests run:|Total\" | tail -5)",
-      "Bash(git add -A && git commit -m \"test: 提升ShareTrackingController测试覆盖率\n\n- 新增2个测试覆盖时间范围和参数处理\n  * getShareMetrics提供时间范围的场景\n  * registerShareSource处理null参数的场景\n  \n覆盖率提升：\n- 总体分支覆盖率: 63% → 63.3% \\(+2个分支\\)\n- Controller包: 80% → 84% \\(+4%\\)\n- ShareTrackingController: 70% → 更高\n- 新增测试用例: 2个\n- 距离70%目标: 还需42个分支\")"
+      "Bash(git add -A && git commit -m \"test: 提升ShareTrackingController测试覆盖率\n\n- 新增2个测试覆盖时间范围和参数处理\n  * getShareMetrics提供时间范围的场景\n  * registerShareSource处理null参数的场景\n  \n覆盖率提升：\n- 总体分支覆盖率: 63% → 63.3% \\(+2个分支\\)\n- Controller包: 80% → 84% \\(+4%\\)\n- ShareTrackingController: 70% → 更高\n- 新增测试用例: 2个\n- 距离70%目标: 还需42个分支\")",
+      "Bash(mvn test -Dtest=ActivityControllerContractTest 2>&1 | tail -30)",
+      "Bash(mvn clean test jacoco:report 2>&1 | grep -E \"Tests run:|BUILD\" | tail -3)",
+      "Bash(git add -A && git commit -m \"test: 提升ActivityController测试覆盖率 - 新增topN边界测试\n\n- 新增3个测试覆盖topN参数的边界条件\n  * topN超过列表大小的场景\n  * topN为0的场景\n  * topN为负数的场景\n  \n覆盖率提升：\n- 总体分支覆盖率: 63.3% → 63.6% \\(+2个分支\\)\n- Controller包: 84% → 89% \\(+5%\\)\n- ActivityController: 77% → 更高\n- 新增测试用例: 3个\n- 距离70%目标: 还需40个分支\n\n本次会话总成果：\n- 新增测试: 12个\n- 分支覆盖: +7个 \\(404→411\\)\n- Controller包: 73% → 89% \\(+16%\\)\")"
     ]
   }
 }

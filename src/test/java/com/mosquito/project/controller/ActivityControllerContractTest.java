@@ -282,4 +282,54 @@ class ActivityControllerContractTest {
             .andExpect(status().isOk())
             .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"));
     }
+
+    @Test
+    void shouldGetLeaderboard_whenTopNExceedsListSize() throws Exception {
+        List<LeaderboardEntry> entries = new ArrayList<>();
+        for (int i = 1; i <= 5; i++) {
+            entries.add(new LeaderboardEntry((long) i, "用户" + i, 100 - i));
+        }
+        when(activityService.getLeaderboard(1L)).thenReturn(entries);
+
+        mockMvc.perform(get("/api/v1/activities/1/leaderboard")
+                .param("topN", "100")
+                .accept(MediaType.APPLICATION_JSON)
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andExpect(jsonPath("$.data.length()").value(5));
+    }
+
+    @Test
+    void shouldGetLeaderboard_whenTopNIsZero() throws Exception {
+        List<LeaderboardEntry> entries = new ArrayList<>();
+        entries.add(new LeaderboardEntry(1L, "用户1", 100));
+        when(activityService.getLeaderboard(1L)).thenReturn(entries);
+
+        mockMvc.perform(get("/api/v1/activities/1/leaderboard")
+                .param("topN", "0")
+                .accept(MediaType.APPLICATION_JSON)
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andExpect(jsonPath("$.data.length()").value(1));
+    }
+
+    @Test
+    void shouldGetLeaderboard_whenTopNIsNegative() throws Exception {
+        List<LeaderboardEntry> entries = new ArrayList<>();
+        entries.add(new LeaderboardEntry(1L, "用户1", 100));
+        when(activityService.getLeaderboard(1L)).thenReturn(entries);
+
+        mockMvc.perform(get("/api/v1/activities/1/leaderboard")
+                .param("topN", "-1")
+                .accept(MediaType.APPLICATION_JSON)
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andExpect(jsonPath("$.data.length()").value(1));
+    }
 }
