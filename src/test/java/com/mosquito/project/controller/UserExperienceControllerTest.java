@@ -310,4 +310,21 @@ class UserExperienceControllerTest {
             .andExpect(jsonPath("$.code").value(200))
             .andExpect(jsonPath("$.data[0].type").value("points"));
     }
+
+    @Test
+    void shouldMaskPhoneNumber_inInvitedFriends() throws Exception {
+        UserInviteEntity a = new UserInviteEntity();
+        a.setInviteeUserId(123L);
+        a.setStatus("registered");
+        when(userInviteRepository.findByActivityIdAndInviterUserId(anyLong(), anyLong())).thenReturn(List.of(a));
+
+        mockMvc.perform(get("/api/v1/me/invited-friends")
+                .param("activityId", "1")
+                .param("userId", "2")
+                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
+                .header("Authorization", "Bearer test-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andExpect(jsonPath("$.data[0].maskedPhone").value("138****0123"));
+    }
 }

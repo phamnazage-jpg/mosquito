@@ -161,4 +161,31 @@ class UrlValidatorTest {
         assertThat(urlValidator.isAllowedUrl("http://[::1]")).isFalse();
         assertThat(urlValidator.isAllowedUrl("http://[0:0:0:0:0:0:0:1]")).isFalse();
     }
+
+    @Test
+    @DisplayName("应该接受IPv6公网地址")
+    void shouldAcceptPublicIpv6Address() {
+        // 使用Google的公网IPv6地址
+        assertThat(urlValidator.isAllowedUrl("http://[2001:4860:4860::8888]")).isTrue();
+    }
+
+    @Test
+    @DisplayName("应该拒绝0.0.0.0地址")
+    void shouldRejectZeroAddress() {
+        assertThat(urlValidator.isAllowedUrl("http://0.0.0.0")).isFalse();
+        assertThat(urlValidator.isAllowedUrl("http://0.0.0.0:8080")).isFalse();
+    }
+
+    @Test
+    @DisplayName("应该处理无效主机名")
+    void shouldHandleInvalidHostname() {
+        assertThat(urlValidator.isAllowedUrl("http://invalid..hostname")).isFalse();
+        assertThat(urlValidator.isAllowedUrl("http://-invalid-hostname")).isFalse();
+    }
+
+    @Test
+    @DisplayName("sanitizeUrl应该处理URISyntaxException")
+    void shouldHandleUriSyntaxExceptionInSanitize() {
+        assertThat(urlValidator.sanitizeUrl("http://invalid url with spaces")).isNull();
+    }
 }
