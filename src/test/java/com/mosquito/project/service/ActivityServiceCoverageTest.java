@@ -658,4 +658,73 @@ class ActivityServiceCoverageTest {
 
         assertDoesNotThrow(() -> activityService.accessActivity(activity, user));
     }
+
+    @Test
+    void updateActivity_shouldUpdateSuccessfully() {
+        com.mosquito.project.dto.UpdateActivityRequest request = new com.mosquito.project.dto.UpdateActivityRequest();
+        request.setName("更新后的活动");
+        request.setStartTime(java.time.ZonedDateTime.now());
+        request.setEndTime(java.time.ZonedDateTime.now().plusDays(10));
+
+        com.mosquito.project.persistence.entity.ActivityEntity entity = new com.mosquito.project.persistence.entity.ActivityEntity();
+        entity.setId(1L);
+        entity.setName("原活动");
+        when(activityRepository.findById(1L)).thenReturn(Optional.of(entity));
+        when(activityRepository.save(entity)).thenReturn(entity);
+
+        Activity result = activityService.updateActivity(1L, request);
+
+        assertNotNull(result);
+        assertEquals(1L, result.getId());
+        assertEquals("更新后的活动", result.getName());
+    }
+
+    @Test
+    void updateActivity_shouldThrowWhenActivityNotFound() {
+        com.mosquito.project.dto.UpdateActivityRequest request = new com.mosquito.project.dto.UpdateActivityRequest();
+        request.setName("更新");
+        request.setStartTime(java.time.ZonedDateTime.now());
+        request.setEndTime(java.time.ZonedDateTime.now().plusDays(5));
+
+        when(activityRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(ActivityNotFoundException.class, () -> activityService.updateActivity(999L, request));
+    }
+
+    @Test
+    void updateActivity_shouldThrowWhenEndTimeBeforeStartTime() {
+        com.mosquito.project.dto.UpdateActivityRequest request = new com.mosquito.project.dto.UpdateActivityRequest();
+        request.setName("无效活动");
+        request.setStartTime(java.time.ZonedDateTime.now().plusDays(10));
+        request.setEndTime(java.time.ZonedDateTime.now());
+
+        com.mosquito.project.persistence.entity.ActivityEntity entity = new com.mosquito.project.persistence.entity.ActivityEntity();
+        entity.setId(1L);
+        when(activityRepository.findById(1L)).thenReturn(Optional.of(entity));
+
+        assertThrows(InvalidActivityDataException.class, () -> activityService.updateActivity(1L, request));
+    }
+
+    @Test
+    void getActivityById_shouldReturnActivity() {
+        com.mosquito.project.persistence.entity.ActivityEntity entity = new com.mosquito.project.persistence.entity.ActivityEntity();
+        entity.setId(1L);
+        entity.setName("测试活动");
+        entity.setStartTimeUtc(java.time.OffsetDateTime.now());
+        entity.setEndTimeUtc(java.time.OffsetDateTime.now().plusDays(7));
+        when(activityRepository.findById(1L)).thenReturn(Optional.of(entity));
+
+        Activity result = activityService.getActivityById(1L);
+
+        assertNotNull(result);
+        assertEquals(1L, result.getId());
+        assertEquals("测试活动", result.getName());
+    }
+
+    @Test
+    void getActivityById_shouldThrowWhenNotFound() {
+        when(activityRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(ActivityNotFoundException.class, () -> activityService.getActivityById(999L));
+    }
 }

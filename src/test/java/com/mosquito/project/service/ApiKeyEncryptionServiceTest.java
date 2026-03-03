@@ -254,4 +254,62 @@ class ApiKeyEncryptionServiceTest {
         // 加密后应该比原文长（包含IV和tag）
         assertTrue(encrypted.length() > TEST_PLAIN_TEXT.length());
     }
+
+    @Test
+    @DisplayName("初始化 - 生产环境legacy默认密钥禁止")
+    void shouldFailInit_WhenLegacyDefaultKeyInProd() {
+        ApiKeyEncryptionService service = new ApiKeyEncryptionService();
+        ReflectionTestUtils.setField(service, "encryptionKey", "default-32-byte-key-for-dev-only!!");
+        MockEnvironment environment = new MockEnvironment();
+        environment.setActiveProfiles("prod");
+        ReflectionTestUtils.setField(service, "environment", environment);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, service::init);
+        assertEquals("Encryption key must be set in production", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("初始化 - 生产环境空白密钥禁止")
+    void shouldFailInit_WhenBlankKeyInProd() {
+        ApiKeyEncryptionService service = new ApiKeyEncryptionService();
+        ReflectionTestUtils.setField(service, "encryptionKey", "   ");
+        MockEnvironment environment = new MockEnvironment();
+        environment.setActiveProfiles("prod");
+        ReflectionTestUtils.setField(service, "environment", environment);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, service::init);
+        assertEquals("Encryption key must be set in production", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("初始化 - 非生产环境无environment对象")
+    void shouldSucceedInit_WhenEnvironmentIsNull() {
+        ApiKeyEncryptionService service = new ApiKeyEncryptionService();
+        ReflectionTestUtils.setField(service, "encryptionKey", "default-32-byte-key-for-dev-only!");
+        ReflectionTestUtils.setField(service, "environment", null);
+
+        assertDoesNotThrow(() -> service.init());
+
+        // 应该能够正常加密解密
+        String encrypted = service.encrypt(TEST_PLAIN_TEXT);
+        String decrypted = service.decrypt(encrypted);
+        assertEquals(TEST_PLAIN_TEXT, decrypted);
+    }
+
+    @Test
+    @DisplayName("初始化 - 非生产环境允许默认密钥")
+    void shouldSucceedInit_WhenDefaultKeyInNonProd() {
+        ApiKeyEncryptionService service = new ApiKeyEncryptionService();
+        ReflectionTestUtils.setField(service, "encryptionKey", "default-32-byte-key-for-dev-only!");
+        MockEnvironment environment = new MockEnvironment();
+        environment.setActiveProfiles("dev");
+        ReflectionTestUtils.setField(service, "environment", environment);
+
+        assertDoesNotThrow(() -> service.init());
+
+        // 应该能够正常加密解密
+        String encrypted = service.encrypt(TEST_PLAIN_TEXT);
+        String decrypted = service.decrypt(encrypted);
+        assertEquals(TEST_PLAIN_TEXT, decrypted);
+    }
 }
