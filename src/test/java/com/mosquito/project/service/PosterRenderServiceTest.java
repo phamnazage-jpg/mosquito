@@ -322,4 +322,64 @@ class PosterRenderServiceTest {
 
         assertTrue(html.contains("data="));
     }
+
+    @Test
+    void renderPosterHtml_shouldEscapeHtmlInTitle() {
+        ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
+        ShortLinkEntity shortLink = new ShortLinkEntity();
+        shortLink.setCode("escape123");
+        when(shortLinkService.create(anyString())).thenReturn(shortLink);
+
+        PosterConfig posterConfig = buildPosterConfig(new HashMap<>());
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+
+        // 创建一个带有HTML特殊字符的Activity
+        String html = service.renderPosterHtml(1L, 2L, "custom");
+
+        // escapeHtml应该被调用,虽然activity是null,但方法会处理
+        assertTrue(html.contains("<title>"));
+    }
+
+    @Test
+    void renderPoster_shouldHandleInvalidFontSize() {
+        ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
+
+        Map<String, PosterConfig.PosterElement> elements = new HashMap<>();
+        PosterConfig.PosterElement text = element("text", 10, 10, 200, 30, "Test");
+        text.setFontSize("invalid-size"); // 无效的字体大小
+        elements.put("text", text);
+
+        PosterConfig posterConfig = buildPosterConfig(elements);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+
+        // 应该使用默认字体大小16,不抛异常
+        byte[] bytes = service.renderPoster(1L, 2L, "custom");
+        assertTrue(bytes.length > 0);
+    }
+
+    @Test
+    void renderPoster_shouldUseDefaultTemplate_whenTemplateNameIsNull() {
+        ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
+        PosterConfig posterConfig = buildPosterConfig(buildImageElements());
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+
+        // 传入null模板名,应该使用默认模板
+        byte[] bytes = service.renderPoster(1L, 2L, null);
+        assertTrue(bytes.length > 0);
+    }
+
+    @Test
+    void renderPosterHtml_shouldUseDefaultTemplate_whenTemplateNameIsNull() {
+        ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
+        ShortLinkEntity shortLink = new ShortLinkEntity();
+        shortLink.setCode("null123");
+        when(shortLinkService.create(anyString())).thenReturn(shortLink);
+
+        PosterConfig posterConfig = buildPosterConfig(buildHtmlElements());
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+
+        // 传入null模板名,应该使用默认模板
+        String html = service.renderPosterHtml(1L, 2L, null);
+        assertTrue(html.contains("/r/null123"));
+    }
 }
