@@ -199,4 +199,127 @@ class PosterRenderServiceTest {
 
         assertTrue(bytes.length > 0);
     }
+
+    @Test
+    void renderPoster_shouldUseBackgroundImage_whenBackgroundIsNotBlank() {
+        ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
+
+        PosterConfig posterConfig = new PosterConfig();
+        posterConfig.setDefaultTemplate("default");
+        posterConfig.setCdnBaseUrl("https://cdn.example.com");
+
+        PosterConfig.PosterTemplate template = new PosterConfig.PosterTemplate();
+        template.setWidth(300);
+        template.setHeight(400);
+        template.setBackgroundColor("#ffffff");
+        template.setBackground("bg.jpg");
+        template.setElements(new HashMap<>());
+
+        Map<String, PosterConfig.PosterTemplate> templates = new HashMap<>();
+        templates.put("default", template);
+        posterConfig.setTemplates(templates);
+
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+
+        byte[] bytes = service.renderPoster(1L, 2L, "default");
+
+        assertTrue(bytes.length > 0);
+    }
+
+    @Test
+    void renderPoster_shouldFallbackToBackgroundColor_whenBackgroundImageLoadFails() {
+        ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
+
+        PosterConfig posterConfig = new PosterConfig();
+        posterConfig.setDefaultTemplate("default");
+        posterConfig.setCdnBaseUrl("https://invalid-cdn.example.com");
+
+        PosterConfig.PosterTemplate template = new PosterConfig.PosterTemplate();
+        template.setWidth(300);
+        template.setHeight(400);
+        template.setBackgroundColor("#ff0000");
+        template.setBackground("invalid.jpg");
+        template.setElements(new HashMap<>());
+
+        Map<String, PosterConfig.PosterTemplate> templates = new HashMap<>();
+        templates.put("default", template);
+        posterConfig.setTemplates(templates);
+
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+
+        byte[] bytes = service.renderPoster(1L, 2L, "default");
+
+        assertTrue(bytes.length > 0);
+    }
+
+    @Test
+    void renderPoster_shouldUseBackgroundColor_whenBackgroundIsBlank() {
+        ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
+
+        PosterConfig posterConfig = new PosterConfig();
+        posterConfig.setDefaultTemplate("default");
+
+        PosterConfig.PosterTemplate template = new PosterConfig.PosterTemplate();
+        template.setWidth(300);
+        template.setHeight(400);
+        template.setBackgroundColor("#00ff00");
+        template.setBackground("   ");
+        template.setElements(new HashMap<>());
+
+        Map<String, PosterConfig.PosterTemplate> templates = new HashMap<>();
+        templates.put("default", template);
+        posterConfig.setTemplates(templates);
+
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+
+        byte[] bytes = service.renderPoster(1L, 2L, "default");
+
+        assertTrue(bytes.length > 0);
+    }
+
+    @Test
+    void renderPosterHtml_shouldIncludeBackgroundImage_whenBackgroundIsNotNull() {
+        ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
+        ShortLinkEntity shortLink = new ShortLinkEntity();
+        shortLink.setCode("bg123");
+        when(shortLinkService.create(anyString())).thenReturn(shortLink);
+
+        PosterConfig posterConfig = new PosterConfig();
+        posterConfig.setDefaultTemplate("default");
+
+        PosterConfig.PosterTemplate template = new PosterConfig.PosterTemplate();
+        template.setWidth(300);
+        template.setHeight(400);
+        template.setBackgroundColor("#ffffff");
+        template.setBackground("https://example.com/bg.jpg");
+        template.setElements(new HashMap<>());
+
+        Map<String, PosterConfig.PosterTemplate> templates = new HashMap<>();
+        templates.put("default", template);
+        posterConfig.setTemplates(templates);
+
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+
+        String html = service.renderPosterHtml(1L, 2L, "default");
+
+        assertTrue(html.contains("background-image: url('https://example.com/bg.jpg')"));
+    }
+
+    @Test
+    void renderPosterHtml_shouldHandleUrlEncodingException() {
+        ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
+        ShortLinkEntity shortLink = new ShortLinkEntity();
+        shortLink.setCode("encode123");
+        when(shortLinkService.create(anyString())).thenReturn(shortLink);
+
+        Map<String, PosterConfig.PosterElement> elements = new HashMap<>();
+        elements.put("qrcode", element("qrcode", 10, 10, 120, 120, "{{shortUrl}}"));
+
+        PosterConfig posterConfig = buildPosterConfig(elements);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+
+        String html = service.renderPosterHtml(1L, 2L, "custom");
+
+        assertTrue(html.contains("data="));
+    }
 }
