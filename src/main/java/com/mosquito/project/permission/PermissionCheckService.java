@@ -14,10 +14,17 @@ public class PermissionCheckService {
 
     private final RoleRepository roleRepository;
     private final PermissionRepository permissionRepository;
+    private final UserRoleRepository userRoleRepository;
+    private final RolePermissionRepository rolePermissionRepository;
 
-    public PermissionCheckService(RoleRepository roleRepository, PermissionRepository permissionRepository) {
+    public PermissionCheckService(RoleRepository roleRepository,
+                                  PermissionRepository permissionRepository,
+                                  UserRoleRepository userRoleRepository,
+                                  RolePermissionRepository rolePermissionRepository) {
         this.roleRepository = roleRepository;
         this.permissionRepository = permissionRepository;
+        this.userRoleRepository = userRoleRepository;
+        this.rolePermissionRepository = rolePermissionRepository;
     }
 
     /**
@@ -39,9 +46,8 @@ public class PermissionCheckService {
      * 检查用户是否拥有指定角色
      */
     public boolean hasRole(Long userId, String roleCode) {
-        // 这里需要查询用户角色关联表
-        // 暂时返回false，后续实现
-        return false;
+        List<String> userRoles = userRoleRepository.findRoleCodesByUserId(userId);
+        return userRoles.contains(roleCode);
     }
 
     /**
@@ -82,26 +88,23 @@ public class PermissionCheckService {
      * 获取用户角色代码列表
      */
     private Set<String> getUserRoleCodes(Long userId) {
-        // TODO: 从用户角色关联表查询
-        // 暂时返回空set，后续实现
-        return Set.of();
+        List<String> roleCodes = userRoleRepository.findRoleCodesByUserId(userId);
+        return Set.copyOf(roleCodes);
     }
 
     /**
      * 检查角色是否拥有指定权限
      */
     private boolean roleHasPermission(String roleCode, String permissionCode) {
-        // 从角色权限关联表查询
-        // 暂时返回false，后续实现
-        return false;
+        List<String> permissions = rolePermissionRepository.findPermissionCodesByRoleCode(roleCode);
+        return permissions.contains(permissionCode);
     }
 
     /**
      * 获取角色的所有权限
      */
     private Set<String> getRolePermissions(String roleCode) {
-        // 从角色权限关联表查询
-        // 暂时返回空set，后续实现
-        return Set.of();
+        List<String> permissions = rolePermissionRepository.findPermissionCodesByRoleCode(roleCode);
+        return Set.copyOf(permissions);
     }
 }
