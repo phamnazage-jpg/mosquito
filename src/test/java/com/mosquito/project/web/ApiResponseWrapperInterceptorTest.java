@@ -200,4 +200,17 @@ class ApiResponseWrapperInterceptorTest {
         // Then
         verify(response, never()).setHeader(anyString(), anyString());
     }
+
+    @Test
+    @DisplayName("postHandle不应该为1xx信息响应设置版本头")
+    void shouldNotSetVersionHeader_whenResponseIsInformational() {
+        // Given - 100 Continue
+        when(response.getStatus()).thenReturn(100);
+
+        // When
+        interceptor.postHandle(request, response, handler, modelAndView);
+
+        // Then
+        verify(response, never()).setHeader(anyString(), anyString());
+    }
 }

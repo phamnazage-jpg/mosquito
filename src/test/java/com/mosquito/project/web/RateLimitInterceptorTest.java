@@ -231,7 +231,7 @@ class RateLimitInterceptorTest {
         Environment environment = mock(Environment.class);
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
         ValueOperations<String, String> valueOperations = mock(ValueOperations.class);
-        
+
         given(environment.getActiveProfiles()).willReturn(new String[]{"dev"});
         given(environment.getProperty("app.rate-limit.per-minute", "100")).willReturn("100");
         given(redisTemplate.opsForValue()).willReturn(valueOperations);
@@ -249,5 +249,46 @@ class RateLimitInterceptorTest {
 
         // Then
         assertThat(result).isTrue();
+    }
+
+    @Test
+    @DisplayName("应识别production配置文件为生产模式")
+    void shouldRecognizeProductionProfile() {
+        // Given
+        Environment environment = mock(Environment.class);
+        StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
+
+        given(environment.getActiveProfiles()).willReturn(new String[]{"production"});
+        given(environment.getProperty("app.rate-limit.per-minute", "100")).willReturn("100");
+
+        // When & Then - 不应抛出异常
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, redisTemplate);
+        assertThat(interceptor).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Redis返回null时应使用默认值1")
+    void shouldUseDefaultValue_whenRedisReturnsNull() {
+        // Given
+        Environment environment = mock(Environment.class);
+        StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> valueOperations = mock(ValueOperations.class);
+
+        given(environment.getActiveProfiles()).willReturn(new String[]{"dev"});
+        given(environment.getProperty("app.rate-limit.per-minute", "100")).willReturn("100");
+        given(redisTemplate.opsForValue()).willReturn(valueOperations);
+        given(valueOperations.increment(anyString())).willReturn(null); // Redis返回null
+
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, redisTemplate);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("X-API-Key", API_KEY);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        // When
+        boolean result = interceptor.preHandle(request, response, new Object());
+
+        // Then
+        assertThat(result).isTrue();
+        assertThat(response.getHeader("X-RateLimit-Remaining")).isEqualTo("99");
     }
 }
