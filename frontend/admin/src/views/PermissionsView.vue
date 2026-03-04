@@ -46,8 +46,9 @@ import { computed } from 'vue'
 import { RolePermissions, type AdminRole, type Permission } from '../auth/roles'
 
 const roles: { key: AdminRole; label: string }[] = [
-  { key: 'admin', label: '管理员' },
-  { key: 'operator', label: '运营' },
+  { key: 'super_admin', label: '超级管理员' },
+  { key: 'system_admin', label: '系统管理员' },
+  { key: 'operation_manager', label: '运营经理' },
   { key: 'viewer', label: '只读' }
 ]
 
@@ -55,21 +56,20 @@ const permissionSections: { group: string; items: { key: Permission; label: stri
   {
     group: '可视化与运营查看',
     items: [
-      { key: 'view:dashboard', label: '看板查看', description: '访问运营概览与关键指标' },
-      { key: 'view:activities', label: '活动查看', description: '查看活动列表与详情信息' },
-      { key: 'view:leaderboard', label: '排行榜查看', description: '查看活动排行榜与排名' },
-      { key: 'view:alerts', label: '告警查看', description: '查看风控与系统告警信息' },
-      { key: 'view:notifications', label: '通知查看', description: '查看审批与系统通知' }
+      { key: 'dashboard:view', label: '看板查看', description: '访问运营概览与关键指标' },
+      { key: 'activity:view', label: '活动查看', description: '查看活动列表与详情信息' },
+      { key: 'dashboard:export', label: '导出数据', description: '导出看板数据' },
+      { key: 'risk:view', label: '告警查看', description: '查看风控与系统告警信息' }
     ]
   },
   {
     group: '运营与风控管理',
     items: [
-      { key: 'manage:users', label: '用户管理', description: '管理运营成员、审批与角色' },
-      { key: 'manage:rewards', label: '奖励管理', description: '配置与执行奖励发放' },
-      { key: 'manage:risk', label: '风控管理', description: '维护风控规则与黑名单' },
-      { key: 'manage:config', label: '配置管理', description: '管理系统配置与策略' },
-      { key: 'view:audit', label: '审计查看', description: '查看关键操作审计日志' }
+      { key: 'user:view', label: '用户管理', description: '管理运营成员、审批与角色' },
+      { key: 'reward:view', label: '奖励管理', description: '配置与执行奖励发放' },
+      { key: 'risk:rule', label: '风控管理', description: '维护风控规则与黑名单' },
+      { key: 'system:config', label: '配置管理', description: '管理系统配置与策略' },
+      { key: 'audit:view', label: '审计查看', description: '查看关键操作审计日志' }
     ]
   }
 ]

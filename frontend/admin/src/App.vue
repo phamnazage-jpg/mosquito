@@ -27,7 +27,7 @@
             活动
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('manage:users')"
+            v-if="auth.hasPermission('user:view')"
             to="/users"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/users') }"
@@ -35,7 +35,7 @@
             用户
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('manage:rewards')"
+            v-if="auth.hasPermission('reward:view')"
             to="/rewards"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/rewards') }"
@@ -43,7 +43,7 @@
             奖励
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('manage:risk')"
+            v-if="auth.hasPermission('risk:view')"
             to="/risk"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/risk') }"
@@ -51,7 +51,7 @@
             风控
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('view:audit')"
+            v-if="auth.hasPermission('audit:view')"
             to="/audit"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/audit') }"
@@ -59,7 +59,7 @@
             审计
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('manage:users')"
+            v-if="auth.hasPermission('approval:view')"
             to="/approvals"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/approvals') }"
@@ -67,7 +67,7 @@
             审批
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('manage:users')"
+            v-if="auth.hasPermission('permission:view')"
             to="/permissions"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/permissions') }"
@@ -75,7 +75,7 @@
             权限
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('view:notifications')"
+            v-if="auth.hasPermission('dashboard:view')"
             to="/notifications"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/notifications') }"
@@ -89,8 +89,18 @@
           <label v-if="auth.mode === 'demo'" class="flex items-center gap-2 text-xs text-mosquito-ink/70">
             角色
             <select class="mos-input !py-1 !px-2 !text-xs" v-model="selectedRole" @change="onRoleChange">
-              <option value="admin">管理员</option>
-              <option value="operator">运营</option>
+              <option value="super_admin">超级管理员</option>
+              <option value="system_admin">系统管理员</option>
+              <option value="operation_manager">运营经理</option>
+              <option value="operation_member">运营成员</option>
+              <option value="marketing_manager">市场经理</option>
+              <option value="marketing_member">市场成员</option>
+              <option value="finance_manager">财务经理</option>
+              <option value="finance_member">财务成员</option>
+              <option value="risk_manager">风控经理</option>
+              <option value="risk_member">风控成员</option>
+              <option value="customer_service">客服</option>
+              <option value="auditor">审计员</option>
               <option value="viewer">只读</option>
             </select>
           </label>
@@ -140,15 +150,15 @@ import { useAuthStore } from './stores/auth'
 import { downloadCsv } from './utils/export'
 import ExportFieldPanel, { type ExportField } from './components/ExportFieldPanel.vue'
 import { useExportFields } from './composables/useExportFields'
+import { RoleLabels, type AdminRole } from './auth/roles'
 
 const route = useRoute()
 const auth = useAuthStore()
-const selectedRole = ref(auth.role)
+const selectedRole = ref<AdminRole>(auth.role)
 
 const roleLabel = computed(() => {
-  if (auth.role === 'admin') return '管理员'
-  if (auth.role === 'operator') return '运营'
-  return '只读'
+  const role = auth.role as AdminRole
+  return RoleLabels[role] || '未知角色'
 })
 
 const onRoleChange = () => {
@@ -158,7 +168,7 @@ const onRoleChange = () => {
 watch(
   () => auth.role,
   (value) => {
-    selectedRole.value = value
+    selectedRole.value = value as AdminRole
   }
 )
 

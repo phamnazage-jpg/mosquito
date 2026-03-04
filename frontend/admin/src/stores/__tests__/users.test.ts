@@ -6,7 +6,7 @@ describe('useUserStore invites', () => {
   it('expires invite', () => {
     setActivePinia(createPinia())
     const store = useUserStore()
-    store.init([], [{ id: 'invite-1', email: 'a@demo.com', role: 'operator', status: '待接受', invitedAt: '2026-02-01T00:00:00Z' }], [])
+    store.init([], [{ id: 'invite-1', email: 'a@demo.com', role: 'operation_manager', status: '待接受', invitedAt: '2026-02-01T00:00:00Z' }], [])
 
     store.expireInvite('invite-1')
 

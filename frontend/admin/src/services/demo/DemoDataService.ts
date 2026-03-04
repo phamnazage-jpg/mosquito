@@ -177,8 +177,8 @@ const demoAlerts: DemoAlert[] = [
 ]
 
 const demoUsers: DemoUser[] = [
-  { id: 'u-1001', name: '王晨', email: 'wangchen@demo.com', role: 'operator', status: '正常', managerName: '演示管理员' },
-  { id: 'u-1002', name: '李雪', email: 'lixue@demo.com', role: 'operator', status: '正常', managerName: '演示管理员' },
+  { id: 'u-1001', name: '王晨', email: 'wangchen@demo.com', role: 'operation_manager', status: '正常', managerName: '演示管理员' },
+  { id: 'u-1002', name: '李雪', email: 'lixue@demo.com', role: 'operation_member', status: '正常', managerName: '演示管理员' },
   { id: 'u-1003', name: '周宁', email: 'zhouning@demo.com', role: 'viewer', status: '冻结', managerName: '王晨' }
 ]
 
@@ -236,7 +236,7 @@ export const demoDataService = {
       {
         id: 'invite-1',
         email: 'newuser@demo.com',
-        role: 'operator',
+        role: 'operation_manager',
         status: '待接受',
         invitedAt: isoDays(-1)
       },
@@ -251,7 +251,7 @@ export const demoDataService = {
       {
         id: 'invite-3',
         email: 'accepted@demo.com',
-        role: 'admin',
+        role: 'super_admin',
         status: '已接受',
         invitedAt: isoDays(-6),
         acceptedAt: isoDays(-4)
@@ -263,8 +263,8 @@ export const demoDataService = {
       {
         id: 'role-1',
         userId: 'u-1002',
-        currentRole: 'operator',
-        targetRole: 'admin',
+        currentRole: 'operation_member',
+        targetRole: 'operation_manager',
         reason: '需要管理活动权限',
         status: '待审批',
         requestedAt: isoDays(-2)

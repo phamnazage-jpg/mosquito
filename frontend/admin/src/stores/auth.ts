@@ -10,9 +10,9 @@ export const useAuthStore = defineStore('auth', {
   state: (): AuthState => ({
     user: {
       id: 'demo-admin',
-      name: '演示管理员',
+      name: '演示超级管理员',
       email: 'demo@mosquito.local',
-      role: 'admin'
+      role: 'super_admin'
     },
     mode: (import.meta.env.VITE_MOSQUITO_AUTH_MODE as AuthState['mode']) || 'demo'
   }),
@@ -25,7 +25,7 @@ export const useAuthStore = defineStore('auth', {
     }
   },
   actions: {
-    async loginDemo(role: AdminRole = 'admin') {
+    async loginDemo(role: AdminRole = 'super_admin') {
       const result = await demoAdapter.loginDemo(role)
       this.user = result.user
       this.mode = 'demo'

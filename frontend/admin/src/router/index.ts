@@ -16,6 +16,26 @@ import ActivityConfigWizardView from '../views/ActivityConfigWizardView.vue'
 import ApprovalCenterView from '../views/ApprovalCenterView.vue'
 import UserDetailView from '../views/UserDetailView.vue'
 import PermissionsView from '../views/PermissionsView.vue'
+import type { AdminRole } from '../auth/roles'
+
+// 路由权限配置 - 使用新的角色系统
+const routeRoles: Record<string, AdminRole[]> = {
+  'dashboard': ['super_admin', 'system_admin', 'operation_manager', 'operation_member', 'marketing_manager', 'marketing_member', 'finance_manager', 'finance_member', 'risk_manager', 'risk_member', 'customer_service', 'auditor', 'viewer'],
+  'activities': ['super_admin', 'system_admin', 'operation_manager', 'operation_member', 'marketing_manager', 'marketing_member', 'customer_service', 'auditor', 'viewer'],
+  'activity-create': ['super_admin', 'system_admin', 'operation_manager', 'operation_member', 'marketing_manager', 'marketing_member'],
+  'activity-detail': ['super_admin', 'system_admin', 'operation_manager', 'operation_member', 'marketing_manager', 'marketing_member', 'customer_service', 'auditor', 'viewer'],
+  'activity-config': ['super_admin', 'system_admin', 'operation_manager', 'marketing_manager'],
+  'users': ['super_admin', 'system_admin'],
+  'user-detail': ['super_admin', 'system_admin'],
+  'user-invite': ['super_admin', 'system_admin'],
+  'rewards': ['super_admin', 'system_admin', 'operation_manager', 'operation_member', 'marketing_manager', 'marketing_member', 'finance_manager', 'finance_member', 'auditor', 'viewer'],
+  'risk': ['super_admin', 'system_admin', 'risk_manager', 'risk_member', 'auditor'],
+  'audit': ['super_admin', 'system_admin', 'finance_manager', 'auditor'],
+  'approvals': ['super_admin', 'system_admin', 'operation_manager', 'marketing_manager', 'finance_manager', 'risk_manager'],
+  'permissions': ['super_admin', 'system_admin'],
+  'notifications': ['super_admin', 'system_admin', 'operation_manager', 'operation_member', 'marketing_manager', 'marketing_member', 'finance_manager', 'finance_member', 'risk_manager', 'risk_member', 'customer_service', 'auditor', 'viewer'],
+  'system': ['super_admin', 'system_admin', 'auditor']
+}
 
 const router = createRouter({
   history: createWebHistory(),
@@ -29,91 +49,91 @@ const router = createRouter({
       path: '/',
       name: 'dashboard',
       component: DashboardView,
-      meta: { roles: ['admin', 'operator', 'viewer'] }
+      meta: { roles: routeRoles.dashboard }
     },
     {
       path: '/activities',
       name: 'activities',
       component: ActivityListView,
-      meta: { roles: ['admin', 'operator', 'viewer'] }
+      meta: { roles: routeRoles.activities }
     },
     {
       path: '/activities/new',
       name: 'activity-create',
       component: ActivityCreateView,
-      meta: { roles: ['admin', 'operator'] }
+      meta: { roles: routeRoles['activity-create'] }
     },
     {
       path: '/activities/:id',
       name: 'activity-detail',
       component: ActivityDetailView,
-      meta: { roles: ['admin', 'operator', 'viewer'] }
+      meta: { roles: routeRoles['activity-detail'] }
     },
     {
       path: '/activities/config',
       name: 'activity-config',
       component: ActivityConfigWizardView,
-      meta: { roles: ['admin', 'operator'] }
+      meta: { roles: routeRoles['activity-config'] }
     },
     {
       path: '/activities/:id',
       name: 'activity-detail',
       component: ActivityDetailView,
-      meta: { roles: ['admin', 'operator', 'viewer'] }
+      meta: { roles: routeRoles['activity-detail'] }
     },
     {
       path: '/users',
       name: 'users',
       component: UsersView,
-      meta: { roles: ['admin'] }
+      meta: { roles: routeRoles.users }
     },
     {
       path: '/users/:id',
       name: 'user-detail',
       component: UserDetailView,
-      meta: { roles: ['admin'] }
+      meta: { roles: routeRoles['user-detail'] }
     },
     {
       path: '/users/invite',
       name: 'user-invite',
       component: InviteUserView,
-      meta: { roles: ['admin'] }
+      meta: { roles: routeRoles['user-invite'] }
     },
     {
       path: '/rewards',
       name: 'rewards',
       component: RewardsView,
-      meta: { roles: ['admin', 'operator'] }
+      meta: { roles: routeRoles.rewards }
     },
     {
       path: '/risk',
       name: 'risk',
       component: RiskView,
-      meta: { roles: ['admin', 'operator'] }
+      meta: { roles: routeRoles.risk }
     },
     {
       path: '/audit',
       name: 'audit',
       component: AuditLogView,
-      meta: { roles: ['admin'] }
+      meta: { roles: routeRoles.audit }
     },
     {
       path: '/approvals',
       name: 'approvals',
       component: ApprovalCenterView,
-      meta: { roles: ['admin'] }
+      meta: { roles: routeRoles.approvals }
     },
     {
       path: '/permissions',
       name: 'permissions',
       component: PermissionsView,
-      meta: { roles: ['admin'] }
+      meta: { roles: routeRoles.permissions }
     },
     {
       path: '/notifications',
       name: 'notifications',
       component: NotificationsView,
-      meta: { roles: ['admin', 'operator', 'viewer'] }
+      meta: { roles: routeRoles.notifications }
     },
     {
       path: '/403',
@@ -126,10 +146,10 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
   if (!auth.isAuthenticated && to.name !== 'login') {
-    await auth.loginDemo('admin')
+    await auth.loginDemo('super_admin')
   }
-  const roles = (to.meta?.roles as string[] | undefined) ?? null
-  if (roles && !roles.includes(auth.role)) {
+  const roles = (to.meta?.roles as AdminRole[] | undefined) ?? null
+  if (roles && !roles.includes(auth.role as AdminRole)) {
     return { name: 'forbidden' }
   }
   return true

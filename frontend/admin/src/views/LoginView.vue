@@ -36,7 +36,7 @@ const auth = useAuthStore()
 const router = useRouter()
 
 const loginDemo = async () => {
-  await auth.loginDemo('admin')
+  await auth.loginDemo('super_admin')
   await router.push('/')
 }
 </script>

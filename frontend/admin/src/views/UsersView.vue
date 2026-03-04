@@ -136,6 +136,7 @@ import { useUserStore } from '../stores/users'
 import { useActivityStore } from '../stores/activities'
 import { useAuthStore } from '../stores/auth'
 import ListSection from '../components/ListSection.vue'
+import { RoleLabels, type AdminRole } from '../auth/roles'
 
 type UserItem = {
   id: string
@@ -190,14 +191,12 @@ const toggleUser = (user: UserItem) => {
 }
 
 const requestRole = (user: UserItem) => {
-  userStore.requestRoleChange(user.id, 'admin', '需要更高权限')
+  userStore.requestRoleChange(user.id, 'super_admin' as AdminRole, '需要更高权限')
   auditStore.addLog('提交角色变更申请', user.name)
 }
 
 const roleLabel = (role: string) => {
-  if (role === 'admin') return '管理员'
-  if (role === 'operator') return '运营'
-  return '只读'
+  return RoleLabels[role as AdminRole] || role
 }
 
 const resolveUserId = () => {
