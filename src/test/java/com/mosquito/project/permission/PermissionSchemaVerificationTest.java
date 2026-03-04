@@ -270,7 +270,7 @@ class PermissionSchemaVerificationTest {
 
 @Entity
 @Table(name = "sys_role")
-public class SysRole {
+class SysRole {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -305,7 +305,7 @@ public class SysRole {
 
 @Entity
 @Table(name = "sys_permission")
-public class SysPermission {
+class SysPermission {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -340,7 +340,7 @@ public class SysPermission {
 
 @Entity
 @Table(name = "sys_user_role")
-public class SysUserRole {
+class SysUserRole {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -363,7 +363,7 @@ public class SysUserRole {
 
 @Entity
 @Table(name = "sys_role_permission")
-public class SysRolePermission {
+class SysRolePermission {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -380,7 +380,7 @@ public class SysRolePermission {
 
 @Entity
 @Table(name = "sys_department")
-public class SysDepartment {
+class SysDepartment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -409,7 +409,7 @@ public class SysDepartment {
 
 @Entity
 @Table(name = "sys_approval_flow")
-public class SysApprovalFlow {
+class SysApprovalFlow {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -444,7 +444,7 @@ public class SysApprovalFlow {
 
 @Entity
 @Table(name = "sys_approval_record")
-public class SysApprovalRecord {
+class SysApprovalRecord {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -479,7 +479,7 @@ public class SysApprovalRecord {
 
 @Entity
 @Table(name = "sys_approval_history")
-public class SysApprovalHistory {
+class SysApprovalHistory {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -505,7 +505,7 @@ public class SysApprovalHistory {
 
 @Entity
 @Table(name = "sys_permission_audit")
-public class SysPermissionAudit {
+class SysPermissionAudit {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -537,7 +537,7 @@ public class SysPermissionAudit {
 
 @Entity
 @Table(name = "sys_sensitive_field")
-public class SysSensitiveField {
+class SysSensitiveField {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

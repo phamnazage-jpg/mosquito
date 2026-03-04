@@ -19,16 +19,16 @@ public interface RolePermissionRepository extends JpaRepository<SysRolePermissio
     List<SysRolePermission> findByRoleId(Long roleId);
 
     /**
-     * 根据角色ID查询所有权限代码
+     * 根据角色ID查询所有权限代码（两步查询）
      */
-    @Query("SELECT p.permissionCode FROM SysRolePermission rp JOIN SysPermission p ON rp.permissionId = p.id WHERE rp.roleId = :roleId")
-    List<String> findPermissionCodesByRoleId(@Param("roleId") Long roleId);
+    @Query("SELECT rp.permissionId FROM SysRolePermission rp WHERE rp.roleId = :roleId")
+    List<Long> findPermissionIdsByRoleId(@Param("roleId") Long roleId);
 
     /**
-     * 根据角色代码查询所有权限代码
+     * 根据角色代码查询所有权限代码（两步查询）
      */
-    @Query("SELECT p.permissionCode FROM SysRolePermission rp JOIN SysPermission p ON rp.permissionId = p.id JOIN SysRole r ON rp.roleId = r.id WHERE r.roleCode = :roleCode")
-    List<String> findPermissionCodesByRoleCode(@Param("roleCode") String roleCode);
+    @Query("SELECT r.id FROM SysRole r WHERE r.roleCode = :roleCode")
+    List<Long> findRoleIdsByRoleCode(@Param("roleCode") String roleCode);
 
     /**
      * 检查角色是否拥有指定权限

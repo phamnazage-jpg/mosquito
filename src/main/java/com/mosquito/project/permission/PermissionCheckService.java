@@ -3,6 +3,7 @@ package com.mosquito.project.permission;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -46,7 +47,7 @@ public class PermissionCheckService {
      * 检查用户是否拥有指定角色
      */
     public boolean hasRole(Long userId, String roleCode) {
-        List<String> userRoles = userRoleRepository.findRoleCodesByUserId(userId);
+        Set<String> userRoles = getUserRoleCodes(userId);
         return userRoles.contains(roleCode);
     }
 
@@ -88,15 +89,26 @@ public class PermissionCheckService {
      * 获取用户角色代码列表
      */
     private Set<String> getUserRoleCodes(Long userId) {
-        List<String> roleCodes = userRoleRepository.findRoleCodesByUserId(userId);
-        return Set.copyOf(roleCodes);
+        // 1. 获取用户所有角色ID
+        List<Long> roleIds = userRoleRepository.findRoleIdsByUserId(userId);
+        if (roleIds.isEmpty()) {
+            return Set.of();
+        }
+
+        // 2. 根据角色ID获取角色代码
+        return roleIds.stream()
+                .map(roleId -> roleRepository.findById(roleId))
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .map(SysRole::getRoleCode)
+                .collect(Collectors.toSet());
     }
 
     /**
      * 检查角色是否拥有指定权限
      */
     private boolean roleHasPermission(String roleCode, String permissionCode) {
-        List<String> permissions = rolePermissionRepository.findPermissionCodesByRoleCode(roleCode);
+        Set<String> permissions = getRolePermissions(roleCode);
         return permissions.contains(permissionCode);
     }
 
@@ -104,7 +116,25 @@ public class PermissionCheckService {
      * 获取角色的所有权限
      */
     private Set<String> getRolePermissions(String roleCode) {
-        List<String> permissions = rolePermissionRepository.findPermissionCodesByRoleCode(roleCode);
-        return Set.copyOf(permissions);
+        // 1. 根据角色代码获取角色ID
+        List<Long> roleIds = rolePermissionRepository.findRoleIdsByRoleCode(roleCode);
+        if (roleIds.isEmpty()) {
+            return Set.of();
+        }
+
+        // 2. 获取角色所有权限ID
+        Long roleId = roleIds.get(0);
+        List<Long> permissionIds = rolePermissionRepository.findPermissionIdsByRoleId(roleId);
+        if (permissionIds.isEmpty()) {
+            return Set.of();
+        }
+
+        // 3. 根据权限ID获取权限代码
+        return permissionIds.stream()
+                .map(permId -> permissionRepository.findById(permId))
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .map(SysPermission::getPermissionCode)
+                .collect(Collectors.toSet());
     }
 }
