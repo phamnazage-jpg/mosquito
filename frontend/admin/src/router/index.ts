@@ -16,6 +16,7 @@ import ActivityConfigWizardView from '../views/ActivityConfigWizardView.vue'
 import ApprovalCenterView from '../views/ApprovalCenterView.vue'
 import UserDetailView from '../views/UserDetailView.vue'
 import PermissionsView from '../views/PermissionsView.vue'
+import RoleManagementView from '../views/RoleManagementView.vue'
 import type { AdminRole } from '../auth/roles'
 
 // 路由权限配置 - 使用新的角色系统
@@ -33,6 +34,7 @@ const routeRoles: Record<string, AdminRole[]> = {
   'audit': ['super_admin', 'system_admin', 'finance_manager', 'auditor'],
   'approvals': ['super_admin', 'system_admin', 'operation_manager', 'marketing_manager', 'finance_manager', 'risk_manager'],
   'permissions': ['super_admin', 'system_admin'],
+  'role-management': ['super_admin', 'system_admin'],
   'notifications': ['super_admin', 'system_admin', 'operation_manager', 'operation_member', 'marketing_manager', 'marketing_member', 'finance_manager', 'finance_member', 'risk_manager', 'risk_member', 'customer_service', 'auditor', 'viewer'],
   'system': ['super_admin', 'system_admin', 'auditor']
 }
@@ -128,6 +130,12 @@ const router = createRouter({
       name: 'permissions',
       component: PermissionsView,
       meta: { roles: routeRoles.permissions }
+    },
+    {
+      path: '/roles',
+      name: 'role-management',
+      component: RoleManagementView,
+      meta: { roles: routeRoles['role-management'] }
     },
     {
       path: '/notifications',

@@ -86,16 +86,19 @@ export type DataScope = 'ALL' | 'DEPARTMENT' | 'OWN'
 
 // 角色信息
 export interface RoleInfo {
+  id?: number
   roleCode: string
   roleName: string
   roleLevel: number
   dataScope: DataScope
   description?: string
   status: number
+  createdAt?: string
 }
 
 // 权限信息
 export interface PermissionInfo {
+  id?: number
   permissionCode: string
   permissionName: string
   moduleCode: string

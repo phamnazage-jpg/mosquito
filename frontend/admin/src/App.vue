@@ -75,6 +75,14 @@
             权限
           </RouterLink>
           <RouterLink
+            v-if="auth.hasPermission('role:manage')"
+            to="/roles"
+            class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
+            :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/roles') }"
+          >
+            角色
+          </RouterLink>
+          <RouterLink
             v-if="auth.hasPermission('dashboard:view')"
             to="/notifications"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
