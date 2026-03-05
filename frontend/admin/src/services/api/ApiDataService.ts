@@ -1,3 +1,5 @@
+import { getDashboard } from '../dashboard'
+
 const baseUrl = import.meta.env.VITE_MOSQUITO_API_BASE_URL ?? ''
 const apiKey = import.meta.env.VITE_MOSQUITO_API_KEY ?? ''
 const userToken = import.meta.env.VITE_MOSQUITO_USER_TOKEN ?? ''
@@ -19,11 +21,22 @@ const requestJson = async (url: string) => {
 
 export const apiDataService = {
   async getDashboard() {
-    return {
-      updatedAt: '刚刚',
-      kpis: [],
-      activities: [],
-      alerts: []
+    try {
+      const data = await getDashboard()
+      return {
+        updatedAt: data.updatedAt,
+        kpis: data.kpis,
+        activities: data.activities,
+        alerts: data.alerts
+      }
+    } catch (error) {
+      console.error('Failed to fetch dashboard:', error)
+      return {
+        updatedAt: '刚刚',
+        kpis: [],
+        activities: [],
+        alerts: []
+      }
     }
   },
   async getActivities() {
