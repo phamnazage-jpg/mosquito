@@ -24,7 +24,16 @@
       "Bash(cd /home/long/project/蚊子/frontend/admin && npm run build 2>&1 | tail -20)",
       "Bash(npm run build 2>&1 | tail -15)",
       "Bash(cd /home/long/project/蚊子/frontend/admin && npm run build 2>&1 | tail -15)",
-      "Bash(npm run build 2>&1 | tail -10)"
+      "Bash(npm run build 2>&1 | tail -10)",
+      "Bash(javap -cp /home/long/project/蚊子/target/classes /home/long/project/蚊子/target/classes/com/mosquito/project/permission/SysApprovalRecord.class | grep -i \"setId\\\\|setStatus\\\\|setFlowId\")",
+      "Bash(git commit -m \"$\\(cat <<'EOF'\nfeat\\(approval\\): 实现完整的审批流后端服务\n\n- 新增实体类: SysApprovalFlow, SysApprovalRecord, SysApprovalHistory\n- 新增Repositories: ApprovalFlowRepository, ApprovalRecordRepository, ApprovalHistoryRepository\n- 完整实现ApprovalFlowService: 提交审批、处理审批、取消审批等\n- 更新ApprovalController连接实际服务\n- 添加单元测试ApprovalFlowServiceTest\n- 更新Ralph状态文件 \\(Phase 3: 90%\\)\nEOF\n\\)\")",
+      "Bash(grep -l \"FAILURE\\\\|ERROR\" /home/long/project/蚊子/target/surefire-reports/*.txt | xargs -I{} basename {} .txt | head -15)",
+      "Bash(cd /home/long/project/蚊子/frontend/admin && npm run build 2>&1 | tail -10)",
+      "Bash(mvn compile -q 2>&1 | tail -5 && cd /home/long/project/蚊子/frontend/admin && npm run build 2>&1 | tail -5)",
+      "Bash(git commit -m \"$\\(cat <<'EOF'\nfeat\\(business\\): 添加业务模块前后端服务\n\n后端Controllers:\n- AuditController: 审计日志API\n- SystemController: 系统配置API\n- RewardController: 奖励管理API\n- RiskController: 风险管理API\n\n前端Services:\n- activity.ts: 活动管理服务\n- user管理服务\n-Manage.ts: 用户 reward.ts: 奖励管理服务\n- risk.ts: 风险管理服务\n- audit.ts: 审计日志服务\n- systemConfig.ts: 系统配置服务\n- activity.ts: 活动类型定义\nEOF\n\\)\")",
+      "Bash(mvn compile -q 2>&1 | tail -5 && npm run build 2>&1 | tail -5)",
+      "mcp__serena__get_symbols_overview",
+      "Bash(npm run build 2>&1 | tail -20)"
     ],
     "deny": []
   },

@@ -103,9 +103,58 @@ export async function getTodos(): Promise<Todo[]> {
   return response.data.data
 }
 
+/**
+ * 导出仪表盘数据
+ */
+export async function exportDashboard(format: string = 'csv'): Promise<Blob> {
+  const response = await dashboardApi.get('/dashboard/export', {
+    params: { format },
+    responseType: 'blob'
+  })
+  return response as unknown as Blob
+}
+
+/**
+ * 导出KPI数据
+ */
+export async function exportKpis(): Promise<Blob> {
+  const response = await dashboardApi.get('/dashboard/kpis/export', {
+    responseType: 'blob'
+  })
+  return response as unknown as Blob
+}
+
+/**
+ * 导出活动数据
+ */
+export async function exportActivities(): Promise<Blob> {
+  const response = await dashboardApi.get('/dashboard/activities/export', {
+    responseType: 'blob'
+  })
+  return response as unknown as Blob
+}
+
+/**
+ * 下载文件工具函数
+ */
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = window.URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  window.URL.revokeObjectURL(url)
+}
+
 export default {
   getDashboard,
   getKpis,
   getActivitySummary,
-  getTodos
+  getTodos,
+  exportDashboard,
+  exportKpis,
+  exportActivities,
+  downloadBlob
 }
