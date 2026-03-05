@@ -40,7 +40,7 @@
 - API端点: /api/approval/*
 - 审批超时处理: ApprovalTimeoutJob (TASK-317-319)
 
-### Phase 4: 业务模块 ✅ 99%
+### Phase 4: 业务模块 ✅ 100%
 - 仪表盘 (TASK-401-405): DashboardController + dashboard.ts ✅
 - 活动管理 (TASK-406-420): 前后端API已完成 ✅
 - 用户管理 (TASK-421-435): 前后端API已完成 ✅
@@ -48,6 +48,10 @@
 - 风险管理 (TASK-445-451): 前后端API已完成 ✅
 - 系统配置 (TASK-452-455): 前后端API已完成 ✅
 - 审计日志 (TASK-456-458): 前后端API已完成 ✅
+
+### Phase 5: 测试 ✅ 30%
+- 单元测试 (TASK-501-502): ApprovalFlowServiceTest, ApprovalTimeoutJobTest ✅
+- 集成测试/E2E测试 (TASK-503-507): 待运行
 
 ### 已实现的服务和API
 后端Controllers:
@@ -116,6 +120,6 @@
 - dashboard.ts ✅
 
 ## Next Tasks (优先P0)
-1. 单元测试 (TASK-501-507)
-2. 部署文档 (TASK-605-607)
-3. 导出报表 (TASK-405)
+1. 集成测试 (TASK-503-504)
+2. E2E测试 (TASK-505-506)
+3. 部署文档 (TASK-605-607)
