@@ -17,9 +17,11 @@ import ApprovalCenterView from '../views/ApprovalCenterView.vue'
 import UserDetailView from '../views/UserDetailView.vue'
 import PermissionsView from '../views/PermissionsView.vue'
 import RoleManagementView from '../views/RoleManagementView.vue'
+import DepartmentManagementView from '../views/DepartmentManagementView.vue'
+import SystemConfigView from '../views/SystemConfigView.vue'
 import type { AdminRole } from '../auth/roles'
 
-// 路由权限配置 - 使用新的角色系统
+// 路由权限配置
 const routeRoles: Record<string, AdminRole[]> = {
   'dashboard': ['super_admin', 'system_admin', 'operation_manager', 'operation_member', 'marketing_manager', 'marketing_member', 'finance_manager', 'finance_member', 'risk_manager', 'risk_member', 'customer_service', 'auditor', 'viewer'],
   'activities': ['super_admin', 'system_admin', 'operation_manager', 'operation_member', 'marketing_manager', 'marketing_member', 'customer_service', 'auditor', 'viewer'],
@@ -35,119 +37,33 @@ const routeRoles: Record<string, AdminRole[]> = {
   'approvals': ['super_admin', 'system_admin', 'operation_manager', 'marketing_manager', 'finance_manager', 'risk_manager'],
   'permissions': ['super_admin', 'system_admin'],
   'role-management': ['super_admin', 'system_admin'],
-  'notifications': ['super_admin', 'system_admin', 'operation_manager', 'operation_member', 'marketing_manager', 'marketing_member', 'finance_manager', 'finance_member', 'risk_manager', 'risk_member', 'customer_service', 'auditor', 'viewer'],
-  'system': ['super_admin', 'system_admin', 'auditor']
+  'department-management': ['super_admin', 'system_admin'],
+  'system-config': ['super_admin', 'system_admin', 'auditor'],
+  'notifications': ['super_admin', 'system_admin', 'operation_manager', 'operation_member', 'marketing_manager', 'marketing_member', 'finance_manager', 'finance_member', 'risk_manager', 'risk_member', 'customer_service', 'auditor', 'viewer']
 }
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    {
-      path: '/login',
-      name: 'login',
-      component: LoginView
-    },
-    {
-      path: '/',
-      name: 'dashboard',
-      component: DashboardView,
-      meta: { roles: routeRoles.dashboard }
-    },
-    {
-      path: '/activities',
-      name: 'activities',
-      component: ActivityListView,
-      meta: { roles: routeRoles.activities }
-    },
-    {
-      path: '/activities/new',
-      name: 'activity-create',
-      component: ActivityCreateView,
-      meta: { roles: routeRoles['activity-create'] }
-    },
-    {
-      path: '/activities/:id',
-      name: 'activity-detail',
-      component: ActivityDetailView,
-      meta: { roles: routeRoles['activity-detail'] }
-    },
-    {
-      path: '/activities/config',
-      name: 'activity-config',
-      component: ActivityConfigWizardView,
-      meta: { roles: routeRoles['activity-config'] }
-    },
-    {
-      path: '/activities/:id',
-      name: 'activity-detail',
-      component: ActivityDetailView,
-      meta: { roles: routeRoles['activity-detail'] }
-    },
-    {
-      path: '/users',
-      name: 'users',
-      component: UsersView,
-      meta: { roles: routeRoles.users }
-    },
-    {
-      path: '/users/:id',
-      name: 'user-detail',
-      component: UserDetailView,
-      meta: { roles: routeRoles['user-detail'] }
-    },
-    {
-      path: '/users/invite',
-      name: 'user-invite',
-      component: InviteUserView,
-      meta: { roles: routeRoles['user-invite'] }
-    },
-    {
-      path: '/rewards',
-      name: 'rewards',
-      component: RewardsView,
-      meta: { roles: routeRoles.rewards }
-    },
-    {
-      path: '/risk',
-      name: 'risk',
-      component: RiskView,
-      meta: { roles: routeRoles.risk }
-    },
-    {
-      path: '/audit',
-      name: 'audit',
-      component: AuditLogView,
-      meta: { roles: routeRoles.audit }
-    },
-    {
-      path: '/approvals',
-      name: 'approvals',
-      component: ApprovalCenterView,
-      meta: { roles: routeRoles.approvals }
-    },
-    {
-      path: '/permissions',
-      name: 'permissions',
-      component: PermissionsView,
-      meta: { roles: routeRoles.permissions }
-    },
-    {
-      path: '/roles',
-      name: 'role-management',
-      component: RoleManagementView,
-      meta: { roles: routeRoles['role-management'] }
-    },
-    {
-      path: '/notifications',
-      name: 'notifications',
-      component: NotificationsView,
-      meta: { roles: routeRoles.notifications }
-    },
-    {
-      path: '/403',
-      name: 'forbidden',
-      component: ForbiddenView
-    }
+    { path: '/login', name: 'login', component: LoginView },
+    { path: '/', name: 'dashboard', component: DashboardView, meta: { roles: routeRoles.dashboard } },
+    { path: '/activities', name: 'activities', component: ActivityListView, meta: { roles: routeRoles.activities } },
+    { path: '/activities/new', name: 'activity-create', component: ActivityCreateView, meta: { roles: routeRoles['activity-create'] } },
+    { path: '/activities/:id', name: 'activity-detail', component: ActivityDetailView, meta: { roles: routeRoles['activity-detail'] } },
+    { path: '/activities/config', name: 'activity-config', component: ActivityConfigWizardView, meta: { roles: routeRoles['activity-config'] } },
+    { path: '/users', name: 'users', component: UsersView, meta: { roles: routeRoles.users } },
+    { path: '/users/:id', name: 'user-detail', component: UserDetailView, meta: { roles: routeRoles['user-detail'] } },
+    { path: '/users/invite', name: 'user-invite', component: InviteUserView, meta: { roles: routeRoles['user-invite'] } },
+    { path: '/rewards', name: 'rewards', component: RewardsView, meta: { roles: routeRoles.rewards } },
+    { path: '/risk', name: 'risk', component: RiskView, meta: { roles: routeRoles.risk } },
+    { path: '/audit', name: 'audit', component: AuditLogView, meta: { roles: routeRoles.audit } },
+    { path: '/approvals', name: 'approvals', component: ApprovalCenterView, meta: { roles: routeRoles.approvals } },
+    { path: '/permissions', name: 'permissions', component: PermissionsView, meta: { roles: routeRoles.permissions } },
+    { path: '/roles', name: 'role-management', component: RoleManagementView, meta: { roles: routeRoles['role-management'] } },
+    { path: '/departments', name: 'department-management', component: DepartmentManagementView, meta: { roles: routeRoles['department-management'] } },
+    { path: '/system', name: 'system-config', component: SystemConfigView, meta: { roles: routeRoles['system-config'] } },
+    { path: '/notifications', name: 'notifications', component: NotificationsView, meta: { roles: routeRoles.notifications } },
+    { path: '/403', name: 'forbidden', component: ForbiddenView }
   ]
 })
 

@@ -22,7 +22,9 @@
       "Bash(npm run build 2>&1 | head -40)",
       "Bash(npm run build 2>&1 | head -50)",
       "Bash(cd /home/long/project/蚊子/frontend/admin && npm run build 2>&1 | tail -20)",
-      "Bash(npm run build 2>&1 | tail -15)"
+      "Bash(npm run build 2>&1 | tail -15)",
+      "Bash(cd /home/long/project/蚊子/frontend/admin && npm run build 2>&1 | tail -15)",
+      "Bash(npm run build 2>&1 | tail -10)"
     ],
     "deny": []
   },

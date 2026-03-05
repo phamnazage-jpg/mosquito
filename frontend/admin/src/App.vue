@@ -90,6 +90,14 @@
           >
             通知
           </RouterLink>
+          <RouterLink
+            v-if="auth.hasPermission('system:view')"
+            to="/system"
+            class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
+            :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/system') }"
+          >
+            系统
+          </RouterLink>
         </nav>
         <div class="flex items-center gap-2">
           <span v-if="auth.mode === 'demo'" class="mos-pill">演示模式</span>
