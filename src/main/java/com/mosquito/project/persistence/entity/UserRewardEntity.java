@@ -6,7 +6,8 @@ import java.time.OffsetDateTime;
 @Entity
 @Table(name = "user_rewards", indexes = {
     @Index(name = "idx_user_rewards_user", columnList = "user_id"),
-    @Index(name = "idx_user_rewards_activity", columnList = "activity_id")
+    @Index(name = "idx_user_rewards_activity", columnList = "activity_id"),
+    @Index(name = "idx_user_rewards_status", columnList = "status")
 })
 public class UserRewardEntity {
     @Id
@@ -25,6 +26,9 @@ public class UserRewardEntity {
     @Column(name = "points", nullable = false)
     private Integer points;
 
+    @Column(name = "status", nullable = false, length = 32)
+    private String status = "PENDING";
+
     @Column(name = "created_at")
     private OffsetDateTime createdAt;
 
@@ -38,6 +42,8 @@ public class UserRewardEntity {
     public void setType(String type) { this.type = type; }
     public Integer getPoints() { return points; }
     public void setPoints(Integer points) { this.points = points; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
 }

@@ -1,9 +1,12 @@
 package com.mosquito.project.controller;
 
+import com.mosquito.project.dto.ApiResponse;
+import com.mosquito.project.service.RewardService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 奖励管理控制器
@@ -12,131 +15,116 @@ import java.util.*;
 @RequestMapping("/api/rewards")
 public class RewardController {
 
+    private final RewardService rewardService;
+
+    public RewardController(RewardService rewardService) {
+        this.rewardService = rewardService;
+    }
+
     /**
      * 获取奖励列表
      */
     @GetMapping
-    public ResponseEntity<Map<String, Object>> getRewards(
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getRewards(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String rewardType) {
 
-        // TODO: 实现实际的奖励查询
-        List<Map<String, Object>> rewards = new ArrayList<>();
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("data", rewards);
-        response.put("total", 0);
-        return ResponseEntity.ok(response);
+        Map<String, Object> data = rewardService.getRewards(page, size, status, rewardType);
+        return ResponseEntity.ok(ApiResponse.success(data));
     }
 
     /**
      * 获取单个奖励详情
      */
     @GetMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> getRewardById(@PathVariable Long id) {
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("data", null);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getRewardById(@PathVariable Long id) {
+        Map<String, Object> data = rewardService.getRewardById(id);
+        return ResponseEntity.ok(ApiResponse.success(data));
     }
 
     /**
      * 申请奖励
      */
     @PostMapping("/apply")
-    public ResponseEntity<Map<String, Object>> applyReward(@RequestBody Map<String, Object> request) {
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("data", 1L);
-        response.put("message", "奖励申请已提交");
-        return ResponseEntity.ok(response);
+    public ResponseEntity<ApiResponse<Long>> applyReward(@RequestBody Map<String, Object> request) {
+        Long id = rewardService.applyReward(request);
+        return ResponseEntity.ok(ApiResponse.success(id, "奖励申请已提交"));
     }
 
     /**
      * 审批奖励
      */
     @PostMapping("/{id}/approve")
-    public ResponseEntity<Map<String, Object>> approveReward(
+    public ResponseEntity<ApiResponse<Void>> approveReward(
             @PathVariable Long id,
             @RequestBody Map<String, Object> request) {
 
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("message", "审批完成");
-        return ResponseEntity.ok(response);
+        boolean success = rewardService.approveReward(id, request);
+        if (success) {
+            return ResponseEntity.ok(ApiResponse.success(null, "审批完成"));
+        }
+        return ResponseEntity.ok(ApiResponse.error(400, "审批失败"));
     }
 
     /**
      * 发放奖励
      */
     @PostMapping("/{id}/grant")
-    public ResponseEntity<Map<String, Object>> grantReward(@PathVariable Long id) {
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("message", "奖励发放成功");
-        return ResponseEntity.ok(response);
+    public ResponseEntity<ApiResponse<Void>> grantReward(@PathVariable Long id) {
+        boolean success = rewardService.grantReward(id);
+        if (success) {
+            return ResponseEntity.ok(ApiResponse.success(null, "奖励发放成功"));
+        }
+        return ResponseEntity.ok(ApiResponse.error(400, "奖励发放失败"));
     }
 
     /**
      * 批量发放奖励
      */
+    @SuppressWarnings("unchecked")
     @PostMapping("/batch-grant")
-    public ResponseEntity<Map<String, Object>> batchGrantRewards(@RequestBody Map<String, Object> request) {
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("message", "批量发放成功");
-        return ResponseEntity.ok(response);
+    public ResponseEntity<ApiResponse<Integer>> batchGrantRewards(@RequestBody Map<String, Object> request) {
+        List<Long> ids = (List<Long>) request.get("ids");
+        int count = rewardService.batchGrantRewards(ids);
+        return ResponseEntity.ok(ApiResponse.success(count, "批量发放成功"));
     }
 
     /**
      * 取消奖励
      */
     @PostMapping("/{id}/cancel")
-    public ResponseEntity<Map<String, Object>> cancelReward(
+    public ResponseEntity<ApiResponse<Void>> cancelReward(
             @PathVariable Long id,
             @RequestBody Map<String, String> request) {
 
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("message", "奖励已取消");
-        return ResponseEntity.ok(response);
+        String reason = request.get("reason");
+        boolean success = rewardService.cancelReward(id, reason);
+        if (success) {
+            return ResponseEntity.ok(ApiResponse.success(null, "奖励已取消"));
+        }
+        return ResponseEntity.ok(ApiResponse.error(400, "取消失败"));
     }
 
     /**
      * 获取待审批奖励数量
      */
     @GetMapping("/pending-count")
-    public ResponseEntity<Map<String, Object>> getPendingCount() {
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("data", 0);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<ApiResponse<Long>> getPendingCount() {
+        long count = rewardService.getPendingCount();
+        return ResponseEntity.ok(ApiResponse.success(count));
     }
 
     /**
      * 奖励对账
      */
     @GetMapping("/reconcile")
-    public ResponseEntity<Map<String, Object>> reconcile(
+    public ResponseEntity<ApiResponse<Map<String, Object>>> reconcile(
             @RequestParam String startDate,
             @RequestParam String endDate) {
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("totalAmount", 0);
-        result.put("totalCount", 0);
-        result.put("successCount", 0);
-        result.put("failCount", 0);
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("code", 200);
-        response.put("data", result);
-        return ResponseEntity.ok(response);
+        Map<String, Object> result = rewardService.reconcile(startDate, endDate);
+        return ResponseEntity.ok(ApiResponse.success(result));
     }
 }
