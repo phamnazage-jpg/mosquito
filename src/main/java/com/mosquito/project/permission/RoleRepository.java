@@ -1,6 +1,8 @@
 package com.mosquito.project.permission;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -24,5 +26,6 @@ public interface RoleRepository extends JpaRepository<SysRole, Long> {
     /**
      * 根据角色代码查询（排除已删除）
      */
-    Optional<SysRole> findByRoleCodeAndDeleted(String roleCode, Integer deleted);
+    @Query("SELECT r FROM SysRole r WHERE r.roleCode = :roleCode AND r.deleted = :deleted")
+    Optional<SysRole> findByRoleCodeAndDeleted(@Param("roleCode") String roleCode, @Param("deleted") Integer deleted);
 }

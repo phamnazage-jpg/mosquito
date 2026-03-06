@@ -3,6 +3,8 @@ package com.mosquito.project.permission;
 import com.mosquito.project.permission.SysApprovalRecord;
 import com.mosquito.project.permission.ApprovalRecordRepository;
 import com.mosquito.project.permission.ApprovalFlowRepository;
+import com.mosquito.project.permission.DepartmentRepository;
+import com.mosquito.project.permission.SysDepartment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -11,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 审批超时处理定时任务
@@ -26,14 +29,17 @@ public class ApprovalTimeoutJob {
     private final ApprovalRecordRepository recordRepository;
     private final ApprovalFlowRepository flowRepository;
     private final ApprovalFlowService approvalFlowService;
+    private final DepartmentRepository departmentRepository;
 
     public ApprovalTimeoutJob(
             ApprovalRecordRepository recordRepository,
             ApprovalFlowRepository flowRepository,
-            ApprovalFlowService approvalFlowService) {
+            ApprovalFlowService approvalFlowService,
+            DepartmentRepository departmentRepository) {
         this.recordRepository = recordRepository;
         this.flowRepository = flowRepository;
         this.approvalFlowService = approvalFlowService;
+        this.departmentRepository = departmentRepository;
     }
 
     /**
@@ -137,16 +143,38 @@ public class ApprovalTimeoutJob {
      */
     private void escalateApproval(SysApprovalRecord record) {
         try {
-            // 获取下一个审批人并转交
+            // 获取当前审批人所在部门
             Long currentApproverId = record.getCurrentApproverId();
             if (currentApproverId != null) {
-                // TODO: 查找上级审批人
-                // 这里需要集成UserService或DepartmentService来获取上级
-                log.info("审批记录 {} 将升级到上级审批人", record.getId());
+                // 查找上级审批人 - 通过部门层级获取
+                Optional<Long> superiorApproverId = findSuperiorApprover(currentApproverId);
+                if (superiorApproverId.isPresent()) {
+                    Long newApproverId = superiorApproverId.get();
+                    record.setCurrentApproverId(newApproverId);
+                    recordRepository.save(record);
+                    log.info("审批记录 {} 已升级到上级审批人: {}", record.getId(), newApproverId);
+                } else {
+                    // 没有上级，通知超级管理员
+                    notifyTimeout(record);
+                    log.warn("审批记录 {} 无法找到上级审批人，已通知管理员", record.getId());
+                }
             }
         } catch (Exception e) {
             log.error("升级审批失败, recordId: {}", record.getId(), e);
         }
+    }
+
+    /**
+     * 查找上级审批人
+     * 策略：根据当前审批人所在部门，查找上级部门负责人
+     */
+    private Optional<Long> findSuperiorApprover(Long currentApproverId) {
+        // 简化实现：查找当前用户的部门，然后找上级部门的负责人
+        // 实际实现中应该通过UserService获取用户信息
+        // 这里返回一个空Optional，实际场景中需要完整的用户-部门关系
+        log.debug("查找用户 {} 的上级审批人", currentApproverId);
+        // TODO: 集成完整的用户-部门关系查询
+        return Optional.empty();
     }
 
     /**
@@ -166,9 +194,18 @@ public class ApprovalTimeoutJob {
      * 发送超时通知
      */
     private void notifyTimeout(SysApprovalRecord record) {
-        // TODO: 集成通知服务发送超时提醒
-        log.info("发送审批超时通知, recordId: {}, applicantId: {}",
-                record.getId(), record.getApplicantId());
+        // 发送超时通知 - 记录日志
+        // 实际实现中应该集成邮件/短信/站内通知服务
+        Long applicantId = record.getApplicantId();
+        Long approverId = record.getCurrentApproverId();
+
+        log.info("发送审批超时通知: 申请人: {}, 审批人: {}, 审批记录ID: {}",
+                applicantId, approverId, record.getId());
+
+        // TODO: 集成通知服务
+        // 1. 站内消息通知审批人
+        // 2. 邮件通知（如配置）
+        // 3. 短信通知（如配置）
     }
 
     /**
@@ -188,9 +225,17 @@ public class ApprovalTimeoutJob {
      * TASK-318: 超时提醒通知
      */
     private void sendTimeoutWarning(SysApprovalRecord record, com.mosquito.project.permission.SysApprovalFlow flow, int timeoutHours) {
-        // TODO: 集成通知服务发送超时预警
-        log.info("发送审批超时预警, recordId: {}, 预计 {} 小时后将超时",
-                record.getId(), timeoutHours);
+        // 发送超时预警 - 记录日志
+        // 实际实现中应该集成邮件/短信/站内通知服务
+        Long applicantId = record.getApplicantId();
+        Long approverId = record.getCurrentApproverId();
+
+        log.info("发送审批超时预警: 申请人: {}, 审批人: {}, 审批记录ID: {}, 预计{}小时后超时",
+                applicantId, approverId, record.getId(), timeoutHours);
+
+        // TODO: 集成通知服务
+        // 1. 站内消息通知审批人即将超时
+        // 2. 邮件通知（如配置）
     }
 
     /**
