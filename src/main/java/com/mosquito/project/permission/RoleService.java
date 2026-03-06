@@ -40,7 +40,7 @@ public class RoleService {
      */
     @Transactional(readOnly = true)
     public Optional<SysRole> findByRoleCode(String roleCode) {
-        return roleRepository.findByRoleCodeAndDeletedFalse(roleCode);
+        return roleRepository.findByRoleCodeAndDeleted(roleCode, 0);
     }
 
     /**
