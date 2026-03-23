@@ -20,44 +20,51 @@ export interface RoutePermission {
 
 /**
  * 默认路由权限配置
+ * 注意: 路由名称需要与 router/index.ts 中的 name 保持一致 (kebab-case)
  */
 export const routePermissions: RoutePermission[] = [
   // 仪表盘
-  { name: 'Dashboard', requiredPermissions: ['dashboard:view'] },
+  { name: 'dashboard', requiredPermissions: ['dashboard.index.view.ALL'] },
 
   // 用户管理
-  { name: 'Users', requiredPermissions: ['user:view'] },
-  { name: 'UserDetail', requiredPermissions: ['user:view'] },
+  { name: 'users', requiredPermissions: ['user.index.view.ALL'] },
+  { name: 'user-detail', requiredPermissions: ['user.index.view.ALL'] },
 
   // 活动管理
-  { name: 'Activities', requiredPermissions: ['activity:view'] },
-  { name: 'ActivityDetail', requiredPermissions: ['activity:view'] },
-  { name: 'ActivityCreate', requiredPermissions: ['activity:create'] },
-  { name: 'ActivityConfigWizard', requiredPermissions: ['activity:create'] },
+  { name: 'activities', requiredPermissions: ['activity.index.view.ALL'] },
+  { name: 'activity-detail', requiredPermissions: ['activity.index.view.ALL'] },
+  { name: 'activity-create', requiredPermissions: ['activity.index.create.ALL'] },
+  { name: 'activity-config', requiredPermissions: ['activity.index.create.ALL'] },
 
   // 奖励管理
-  { name: 'Rewards', requiredPermissions: ['reward:view'] },
+  { name: 'rewards', requiredPermissions: ['reward.index.view.ALL'] },
 
   // 风险管理
-  { name: 'Risk', requiredPermissions: ['risk:view'] },
+  { name: 'risk', requiredPermissions: ['risk.index.view.ALL'] },
 
   // 审批中心
-  { name: 'Approvals', requiredPermissions: ['approval:view'] },
+  { name: 'approvals', requiredPermissions: ['approval.index.view.ALL'] },
 
   // 审计日志
-  { name: 'AuditLogs', requiredPermissions: ['audit:view'] },
+  { name: 'audit', requiredPermissions: ['audit.index.view.ALL'] },
 
   // 系统配置
-  { name: 'System', requiredPermissions: ['system:view'] },
+  { name: 'system-config', requiredPermissions: ['system.index.view.ALL'] },
 
   // 权限管理
-  { name: 'Permissions', requiredPermissions: ['permission:view'] },
+  { name: 'permissions', requiredPermissions: ['permission.index.view.ALL'] },
 
   // 邀请用户
-  { name: 'InviteUser', requiredPermissions: ['user:create'] },
+  { name: 'user-invite', requiredPermissions: ['user.index.create.ALL'] },
 
   // 通知
-  { name: 'Notifications', requiredPermissions: ['dashboard:view'] }
+  { name: 'notifications', requiredPermissions: ['notification.index.view.ALL'] },
+
+  // 角色管理
+  { name: 'role-management', requiredPermissions: ['permission.index.view.ALL'] },
+
+  // 部门管理
+  { name: 'department-management', requiredPermissions: ['permission.index.view.ALL'] }
 ]
 
 /**
@@ -95,7 +102,7 @@ export function createPermissionGuard(router: Router) {
         )
         if (!hasRequired) {
           // 没有权限，跳转到403页面
-          return next({ name: 'Forbidden' })
+          return next({ name: 'forbidden' })
         }
       }
 
@@ -105,7 +112,7 @@ export function createPermissionGuard(router: Router) {
           hasRole(role as any)
         )
         if (!hasRequiredRole) {
-          return next({ name: 'Forbidden' })
+          return next({ name: 'forbidden' })
         }
       }
     }

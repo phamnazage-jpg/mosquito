@@ -172,7 +172,7 @@ public class UserOperationJourneyTest {
                 .contentType(ContentType.JSON)
                 .body(createRequest)
             .when()
-                .post("/api/v1/api-keys")
+                .post("/api/v1/keys")
             .then()
                 .statusCode(201)
                 .body("code", is(201))
@@ -188,7 +188,7 @@ public class UserOperationJourneyTest {
                 .contentType(ContentType.JSON)
                 .body(validateRequest)
             .when()
-                .post("/api/v1/api-keys/validate")
+                .post("/api/v1/keys/validate")
             .then()
                 .statusCode(200)
                 .body("code", is(200));

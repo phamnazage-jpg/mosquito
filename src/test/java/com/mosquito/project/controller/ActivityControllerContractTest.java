@@ -20,9 +20,12 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -34,7 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = {
     "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration," +
     "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration," +
-    "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration"
+    "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration," +
+    "org.springframework.boot.autoconfigure.security.SecurityAutoConfiguration"
 })
 class ActivityControllerContractTest {
 
@@ -52,6 +56,8 @@ class ActivityControllerContractTest {
         Activity activity = new Activity();
         activity.setId(1L);
         activity.setName("测试活动");
+        activity.setDepartmentId(1L);  // 设置部门ID
+        activity.setCreatorId(1L);      // 设置创建者ID
         when(activityService.getActivityById(1L)).thenReturn(activity);
 
         mockMvc.perform(get("/api/v1/activities/1")
@@ -73,7 +79,7 @@ class ActivityControllerContractTest {
         Activity activity = new Activity();
         activity.setId(1L);
         activity.setName("新活动");
-        when(activityService.createActivity(any(CreateActivityRequest.class))).thenReturn(activity);
+        when(activityService.createActivity(any(CreateActivityRequest.class), any(), any())).thenReturn(activity);
 
         mockMvc.perform(post("/api/v1/activities")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -87,12 +93,21 @@ class ActivityControllerContractTest {
 
     @Test
     void shouldGetActivities() throws Exception {
+        // 创建分页返回结果
         List<Activity> activities = new ArrayList<>();
         Activity activity = new Activity();
         activity.setId(1L);
         activity.setName("活动1");
         activities.add(activity);
-        when(activityService.getAllActivities()).thenReturn(activities);
+
+        Map<String, Object> pagedResult = new HashMap<>();
+        pagedResult.put("content", activities);
+        pagedResult.put("totalElements", 1);
+        pagedResult.put("totalPages", 1);
+        pagedResult.put("currentPage", 0);
+        pagedResult.put("pageSize", 20);
+
+        when(activityService.getActivitiesPaged(anyInt(), anyInt(), any(), any(), any(), any(), any())).thenReturn(pagedResult);
 
         mockMvc.perform(get("/api/v1/activities")
                 .accept(MediaType.APPLICATION_JSON)
@@ -100,7 +115,7 @@ class ActivityControllerContractTest {
                 .header("Authorization", "Bearer test-token"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.code").value(200))
-            .andExpect(jsonPath("$.data[0].id").value(1));
+            .andExpect(jsonPath("$.data.content[0].id").value(1));
     }
 
     @Test

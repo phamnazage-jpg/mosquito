@@ -19,20 +19,30 @@
             <div class="flex flex-col items-end gap-2 text-xs text-mosquito-ink/70">
               <span class="rounded-full bg-mosquito-accent/10 px-2 py-1 text-[10px] font-semibold text-mosquito-brand">{{ alert.status }}</span>
               <div class="flex items-center gap-2">
-                <button
-                  class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs"
+                <PermissionButton
+                  permission="risk.alert.handle.ALL"
+                  variant="secondary"
                   :disabled="alert.status !== '未处理'"
                   @click="updateAlert(alert, 'process')"
                 >
-                  处理
-                </button>
-                <button
-                  class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs"
+                  <span class="!py-1 !px-2 !text-xs">处理</span>
+                </PermissionButton>
+                <PermissionButton
+                  permission="risk.alert.handle.ALL"
+                  variant="secondary"
                   :disabled="alert.status === '已关闭'"
                   @click="updateAlert(alert, 'close')"
                 >
-                  关闭
-                </button>
+                  <span class="!py-1 !px-2 !text-xs">关闭</span>
+                </PermissionButton>
+                <PermissionButton
+                  permission="risk.index.audit.ALL"
+                  variant="primary"
+                  :disabled="alert.status !== '待审核'"
+                  @click="auditAlert(alert)"
+                >
+                  <span class="!py-1 !px-2 !text-xs">审核</span>
+                </PermissionButton>
               </div>
             </div>
           </div>
@@ -54,9 +64,15 @@
         <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="selectAll">
           {{ allSelected ? '取消全选' : '全选' }}
         </button>
-        <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="batchEnable">批量启用</button>
-        <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="batchPause">批量暂停</button>
-        <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="addRule">新增规则</button>
+        <PermissionButton permission="risk.rule.manage.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchEnable">
+          批量启用
+        </PermissionButton>
+        <PermissionButton permission="risk.rule.manage.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchPause">
+          批量暂停
+        </PermissionButton>
+        <PermissionButton permission="risk.rule.manage.ALL" variant="secondary" :hide-when-no-permission="true" @click="addRule">
+          新增规则
+        </PermissionButton>
       </template>
       <template #default>
         <div class="space-y-3">
@@ -93,6 +109,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useDataService } from '../services'
 import { useAuditStore } from '../stores/audit'
 import ListSection from '../components/ListSection.vue'
+import PermissionButton from '../components/PermissionButton.vue'
 import { transitionAlertStatus, type AlertAction } from '../utils/risk'
 
 type RiskItem = {
@@ -121,37 +138,100 @@ const endDate = ref('')
 const selectedIds = ref<string[]>([])
 const page = ref(0)
 const pageSize = 6
+const total = ref(0)
 
 const formatDate = (value: string) => new Date(value).toLocaleDateString('zh-CN')
 
+const loadRisks = async () => {
+  try {
+    const result = await service.getRiskItems({ page: page.value, size: pageSize })
+    // 支持多种返回格式
+    if (result && typeof result === 'object' && 'items' in result) {
+      risks.value = result.items as RiskItem[]
+      total.value = (result as any).total || 0
+    } else if (Array.isArray(result)) {
+      // 兼容旧的数组返回格式
+      risks.value = result as RiskItem[]
+      total.value = risks.value.length
+    }
+  } catch (error) {
+    console.error('加载风控规则失败:', error)
+  }
+}
+
 onMounted(async () => {
-  risks.value = await service.getRiskItems()
+  await loadRisks()
   alerts.value = await service.getRiskAlerts()
 })
 
-const addRule = () => {
-  risks.value.unshift({
-    id: `risk-${Date.now()}`,
-    type: '新增规则',
-    target: '待配置',
-    status: '待核查',
-    updatedAt: new Date().toISOString()
-  })
-  auditStore.addLog('新增风控规则', '风控规则')
+const addRule = async () => {
+  try {
+    const newRule = await service.createRiskRule({
+      type: '新增规则',
+      target: '待配置',
+      status: '待核查'
+    })
+    risks.value.unshift({
+      id: newRule.id || `risk-${Date.now()}`,
+      type: '新增规则',
+      target: '待配置',
+      status: '待核查',
+      updatedAt: new Date().toISOString()
+    })
+    auditStore.addLog('新增风控规则', '风控规则')
+  } catch (error) {
+    console.error('创建风控规则失败:', error)
+    alert('创建失败: ' + (error as Error).message)
+  }
 }
 
-const toggleRisk = (item: RiskItem) => {
-  item.status = item.status === '生效' ? '暂停' : '生效'
-  item.updatedAt = new Date().toISOString()
-  auditStore.addLog(item.status === '生效' ? '启用风控规则' : '暂停风控规则', item.type)
+const toggleRisk = async (item: RiskItem) => {
+  try {
+    // 根据当前状态计算目标状态：生效->暂停(enabled=false), 暂停->生效(enabled=true)
+    const targetEnabled = item.status !== '生效'
+    await service.toggleRiskRule(item.id, targetEnabled)
+    item.status = targetEnabled ? '生效' : '暂停'
+    item.updatedAt = new Date().toISOString()
+    auditStore.addLog(targetEnabled ? '启用风控规则' : '暂停风控规则', item.type)
+  } catch (error) {
+    console.error('切换风控规则状态失败:', error)
+    alert('操作失败: ' + (error as Error).message)
+  }
 }
 
-const updateAlert = (alert: RiskAlert, action: AlertAction) => {
-  const nextStatus = transitionAlertStatus(alert.status, action)
-  if (nextStatus === alert.status) return
-  alert.status = nextStatus
-  alert.updatedAt = new Date().toISOString()
-  auditStore.addLog(nextStatus === '已关闭' ? '关闭风险告警' : '处理风险告警', alert.title)
+const updateAlert = async (alertItem: RiskAlert, action: AlertAction) => {
+  try {
+    // 转换 action: 'process' -> 'handle'
+    const apiAction: 'handle' | 'close' = action === 'process' ? 'handle' : action
+    await service.handleRiskAlert(alertItem.id, apiAction)
+    const nextStatus = transitionAlertStatus(alertItem.status, action)
+    if (nextStatus === alertItem.status) return
+    alertItem.status = nextStatus
+    alertItem.updatedAt = new Date().toISOString()
+    auditStore.addLog(nextStatus === '已关闭' ? '关闭风险告警' : '处理风险告警', alertItem.title)
+  } catch (error) {
+    console.error('处理风险告警失败:', error)
+    window.alert('操作失败: ' + (error as Error).message)
+  }
+}
+
+const auditAlert = async (alertItem: RiskAlert) => {
+  try {
+    const result = window.confirm(`确认审核告警"${alertItem.title}"？`)
+    if (!result) return
+
+    await riskService.auditAlert(Number(alertItem.id), {
+      result: 'APPROVED',
+      comment: '审核通过'
+    })
+
+    alertItem.status = '已审核'
+    alertItem.updatedAt = new Date().toISOString()
+    auditStore.addLog('审核风控告警', alertItem.title)
+  } catch (error) {
+    console.error('审核风控告警失败:', error)
+    window.alert('操作失败: ' + (error as Error).message)
+  }
 }
 
 const filteredRisks = computed(() => {
@@ -184,30 +264,44 @@ const selectAll = () => {
   }
 }
 
-const batchEnable = () => {
-  filteredRisks.value
-    .filter((item) => selectedIds.value.includes(item.id))
-    .forEach((item) => {
-      if (item.status !== '生效') toggleRisk(item)
-    })
+const batchEnable = async () => {
+  const itemsToEnable = filteredRisks.value.filter(
+    (item) => selectedIds.value.includes(item.id) && item.status !== '生效'
+  )
+  for (const item of itemsToEnable) {
+    try {
+      await toggleRisk(item)
+    } catch (error) {
+      console.error(`启用风控规则 ${item.type} 失败:`, error)
+    }
+  }
 }
 
-const batchPause = () => {
-  filteredRisks.value
-    .filter((item) => selectedIds.value.includes(item.id))
-    .forEach((item) => {
-      if (item.status === '生效') toggleRisk(item)
-    })
+const batchPause = async () => {
+  const itemsToPause = filteredRisks.value.filter(
+    (item) => selectedIds.value.includes(item.id) && item.status === '生效'
+  )
+  for (const item of itemsToPause) {
+    try {
+      await toggleRisk(item)
+    } catch (error) {
+      console.error(`暂停风控规则 ${item.type} 失败:`, error)
+    }
+  }
 }
 
-const totalPages = computed(() => Math.max(1, Math.ceil(filteredRisks.value.length / pageSize)))
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
 
-const pagedRisks = computed(() => {
-  const start = page.value * pageSize
-  return filteredRisks.value.slice(start, start + pageSize)
+// 后端分页模式下，risks 已经是当前页数据，无需前端再分页
+const pagedRisks = computed(() => risks.value)
+
+// 翻页时重新加载数据
+watch(page, () => {
+  loadRisks()
 })
 
 watch([query, startDate, endDate], () => {
   page.value = 0
+  loadRisks()
 })
 </script>

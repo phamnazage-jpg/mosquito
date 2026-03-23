@@ -52,7 +52,7 @@
           <RouterLink
             v-for="item in activitiesWithMeta"
             :key="item.name"
-            :to="`/activities/${item.id}`"
+            :to="`/activity/${item.id}`"
             class="flex items-center justify-between rounded-xl border border-mosquito-line px-4 py-3 transition hover:bg-mosquito-bg/60"
           >
             <div>
@@ -106,16 +106,20 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useDataService } from '../services'
+import { useAuthStore } from '../stores/auth'
 
 type ActivitySummary = {
   id: number
   name: string
   startTime?: string
   endTime?: string
+  participants?: number
 }
 
 const service = useDataService()
-const hasAuth = computed(() => true)
+const auth = useAuthStore()
+// 基于认证状态计算权限（真实鉴权）
+const hasAuth = computed(() => auth.isAuthenticated)
 
 const updatedAt = ref('刚刚')
 const loadError = ref('')
@@ -147,7 +151,30 @@ const formatPeriod = (activity: ActivitySummary) => {
   return `${start.toLocaleDateString('zh-CN')} - ${end.toLocaleDateString('zh-CN')}`
 }
 
-const resolveStatus = (activity: ActivitySummary) => {
+// 后端状态到中文的映射
+const mapBackendStatusToChinese = (backendStatus: string): string => {
+  const statusMap: Record<string, string> = {
+    'DRAFT': '草稿',
+    'PENDING': '待审批',
+    'IN_APPROVAL': '审批中',
+    'APPROVED': '已审批',
+    'REJECTED': '已拒绝',
+    'WAITING_PUBLISH': '待发布',
+    'RUNNING': '进行中',
+    'PAUSED': '已暂停',
+    'ENDED': '已结束',
+    'ARCHIVED': '已归档',
+    'DELETED': '已删除'
+  }
+  return statusMap[backendStatus] || backendStatus
+}
+
+const resolveStatus = (activity: ActivitySummary & { status?: string }) => {
+  // 优先使用后端返回的状态，不再使用时间推导
+  if (activity.status) {
+    return mapBackendStatusToChinese(activity.status)
+  }
+  // 兜底：如果后端没有返回状态，才使用时间推导（兼容旧数据）
   if (!activity.startTime || !activity.endTime) {
     return '待配置'
   }
@@ -184,7 +211,7 @@ const activitiesWithMeta = computed(() =>
     id: item.id,
     name: item.name,
     period: formatPeriod(item),
-    participants: 0,
+    participants: item.participants ?? 0,
     status: resolveStatus(item)
   }))
 )

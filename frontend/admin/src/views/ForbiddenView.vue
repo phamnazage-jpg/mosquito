@@ -1,3 +1,11 @@
+<script setup lang="ts">
+import { onMounted } from 'vue'
+
+onMounted(() => {
+  document.title = '无权限访问 - Mosquito Admin'
+})
+</script>
+
 <template>
   <section class="flex min-h-[60vh] flex-col items-center justify-center text-center">
     <div class="mos-card max-w-md space-y-4 p-8">

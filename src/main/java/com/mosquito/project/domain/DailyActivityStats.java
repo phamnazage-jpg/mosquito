@@ -7,6 +7,7 @@ public class DailyActivityStats {
     private Long activityId;
     private LocalDate statDate;
     private int views;
+    private int uniqueVisitors;
     private int shares;
     private int newRegistrations;
     private int conversions;
@@ -42,6 +43,14 @@ public class DailyActivityStats {
 
     public void setViews(int views) {
         this.views = views;
+    }
+
+    public int getUniqueVisitors() {
+        return uniqueVisitors;
+    }
+
+    public void setUniqueVisitors(int uniqueVisitors) {
+        this.uniqueVisitors = uniqueVisitors;
     }
 
     public int getShares() {

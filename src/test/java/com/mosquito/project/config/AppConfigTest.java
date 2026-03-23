@@ -140,6 +140,7 @@ class AppConfigTest {
         assertThat(cache.getActivityTtlMinutes()).isEqualTo(1);
         assertThat(cache.getStatsTtlMinutes()).isEqualTo(2);
         assertThat(cache.getGraphTtlMinutes()).isEqualTo(10);
+        assertThat(cache.getRateLimitPerMinute()).isEqualTo(60); // PRD要求默认60/min
     }
 
     @ParameterizedTest

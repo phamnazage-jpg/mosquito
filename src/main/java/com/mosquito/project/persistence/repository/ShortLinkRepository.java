@@ -7,6 +7,8 @@ import java.util.Optional;
 
 public interface ShortLinkRepository extends JpaRepository<ShortLinkEntity, Long> {
     Optional<ShortLinkEntity> findByCode(String code);
+    Optional<ShortLinkEntity> findByTrackingId(String trackingId);
     boolean existsByCode(String code);
+    boolean existsByTrackingId(String trackingId);
 }
 

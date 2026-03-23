@@ -33,6 +33,21 @@ public class UserInviteEntity {
     @Column(name = "status", length = 32)
     private String status;
 
+    @Column(name = "email")
+    private String email;
+
+    @Column(name = "role", length = 64)
+    private String role;
+
+    @Column(name = "invited_by")
+    private Long invitedBy;
+
+    @Column(name = "invited_at")
+    private OffsetDateTime invitedAt;
+
+    @Column(name = "expired_at")
+    private OffsetDateTime expiredAt;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Long getActivityId() { return activityId; }
@@ -45,4 +60,14 @@ public class UserInviteEntity {
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
+    public Long getInvitedBy() { return invitedBy; }
+    public void setInvitedBy(Long invitedBy) { this.invitedBy = invitedBy; }
+    public OffsetDateTime getInvitedAt() { return invitedAt; }
+    public void setInvitedAt(OffsetDateTime invitedAt) { this.invitedAt = invitedAt; }
+    public OffsetDateTime getExpiredAt() { return expiredAt; }
+    public void setExpiredAt(OffsetDateTime expiredAt) { this.expiredAt = expiredAt; }
 }

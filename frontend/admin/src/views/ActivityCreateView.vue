@@ -43,11 +43,11 @@ const form = ref({
   audience: ''
 })
 
-const createActivity = () => {
-  const created = store.create({
+const createActivity = async () => {
+  const created = await store.create({
     name: form.value.name || '未命名活动',
     description: '请在配置向导中补充活动描述。',
-    status: 'draft',
+    status: 'DRAFT',
     startTime: form.value.startDate ? new Date(form.value.startDate).toISOString() : new Date().toISOString(),
     endTime: form.value.endDate ? new Date(form.value.endDate).toISOString() : new Date().toISOString(),
     participants: 0,
@@ -64,6 +64,7 @@ const createActivity = () => {
       budgetUsed: 0
     }
   })
-  router.push(`/activities/${created.id}`)
+  // 创建成功后跳转到配置向导页面
+  router.push(`/activity/config/${created.id}`)
 }
 </script>

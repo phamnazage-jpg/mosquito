@@ -4,18 +4,25 @@ import type { AuthAdapter, AuthUser, LoginResult } from '../types'
 
 // 角色名称映射
 const roleNameMap: Record<AdminRole, string> = {
+  // 系统层
   'super_admin': '演示超级管理员',
   'system_admin': '演示系统管理员',
+  // 管理层
+  'operation_director': '演示运营总监',
   'operation_manager': '演示运营经理',
-  'operation_member': '演示运营成员',
+  'operation_specialist': '演示运营专员',
+  'marketing_director': '演示市场总监',
   'marketing_manager': '演示市场经理',
-  'marketing_member': '演示市场成员',
+  'marketing_specialist': '演示市场专员',
   'finance_manager': '演示财务经理',
-  'finance_member': '演示财务成员',
+  'finance_specialist': '演示财务专员',
   'risk_manager': '演示风控经理',
-  'risk_member': '演示风控成员',
-  'customer_service': '演示客服',
+  'risk_specialist': '演示风控专员',
+  'cs_manager': '演示客服主管',
+  'cs_agent': '演示客服专员',
+  // 审计层
   'auditor': '演示审计员',
+  // 兼容
   'viewer': '演示访客'
 }
 

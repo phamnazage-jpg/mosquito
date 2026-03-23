@@ -19,4 +19,11 @@ public interface ApprovalFlowRepository extends JpaRepository<SysApprovalFlow, L
     Optional<SysApprovalFlow> findByTriggerEvent(String triggerEvent);
 
     Optional<SysApprovalFlow> findByTriggerEventAndStatus(String triggerEvent, String status);
+
+    /**
+     * 根据触发事件和启用状态查询审批流程
+     */
+    default Optional<SysApprovalFlow> findEnabledByTriggerEvent(String triggerEvent) {
+        return findByTriggerEventAndStatus(triggerEvent, "ENABLED");
+    }
 }

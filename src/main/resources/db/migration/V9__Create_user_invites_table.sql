@@ -3,7 +3,7 @@ CREATE TABLE user_invites (
     activity_id BIGINT NOT NULL,
     inviter_user_id BIGINT NOT NULL,
     invitee_user_id BIGINT NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_user_invites_activity FOREIGN KEY (activity_id) REFERENCES activities(id),
     CONSTRAINT uq_activity_invitee UNIQUE (activity_id, invitee_user_id)
 );

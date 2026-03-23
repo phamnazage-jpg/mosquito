@@ -10,3 +10,5 @@ logging:
 app:
   security:
     encryption-key: ${APP_SECURITY_ENCRYPTION_KEY}
+  cache:
+    admin-token: ${APP_CACHE_ADMIN_TOKEN}

@@ -1,5 +1,10 @@
 package com.mosquito.project.integration;
 
+import com.mosquito.project.config.TestSecurityConfig;
+import com.mosquito.project.permission.PermissionCheckService;
+import com.mosquito.project.security.IntrospectionResponse;
+import com.mosquito.project.security.UserIntrospectionService;
+import com.mosquito.project.service.AuthService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInstance;
@@ -9,10 +14,8 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.util.TestPropertyValues;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
-
-import com.mosquito.project.security.IntrospectionResponse;
-import com.mosquito.project.security.UserIntrospectionService;
 
 import java.time.Instant;
 import java.util.List;
@@ -24,10 +27,17 @@ import java.util.List;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @ContextConfiguration(initializers = AbstractIntegrationTest.Initializer.class)
+@Import(TestSecurityConfig.class)
 abstract class AbstractIntegrationTest {
 
     @MockBean
     private UserIntrospectionService userIntrospectionService;
+
+    @MockBean
+    private PermissionCheckService permissionCheckService;
+
+    @MockBean
+    private AuthService authService;
 
     /**
      * Spring Boot测试属性初始化器
@@ -82,5 +92,24 @@ abstract class AbstractIntegrationTest {
         active.setExp(now + 3600);
         active.setJti("test-jti");
         Mockito.when(userIntrospectionService.introspect(Mockito.anyString())).thenReturn(active);
+
+        AuthService.TokenInfo tokenInfo = new AuthService.TokenInfo(10001L, Instant.now().plusSeconds(3600));
+        Mockito.when(authService.validateToken(Mockito.anyString())).thenReturn(tokenInfo);
+
+        AuthService.UserInfo userInfo = new AuthService.UserInfo(
+            10001L,
+            "integration-user",
+            null,
+            "集成测试用户",
+            1L,
+            List.of("ADMIN"),
+            List.of("activity:create", "activity:view")
+        );
+        Mockito.when(authService.getUserById(Mockito.anyLong())).thenReturn(userInfo);
+
+        // Mock权限检查服务，所有权限检查返回true
+        Mockito.when(permissionCheckService.hasPermission(Mockito.anyLong(), Mockito.anyString())).thenReturn(true);
+        Mockito.when(permissionCheckService.hasRole(Mockito.anyLong(), Mockito.anyString())).thenReturn(true);
+        Mockito.when(permissionCheckService.getUserDataScope(Mockito.anyLong())).thenReturn("ALL");
     }
 }

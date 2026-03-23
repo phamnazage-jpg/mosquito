@@ -27,7 +27,7 @@
             活动
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('user:view')"
+            v-if="auth.hasPermission('user.index.view.ALL')"
             to="/users"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/users') }"
@@ -35,7 +35,7 @@
             用户
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('reward:view')"
+            v-if="auth.hasPermission('reward.index.view.ALL')"
             to="/rewards"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/rewards') }"
@@ -43,7 +43,7 @@
             奖励
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('risk:view')"
+            v-if="auth.hasPermission('risk.index.view.ALL')"
             to="/risk"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/risk') }"
@@ -51,7 +51,7 @@
             风控
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('audit:view')"
+            v-if="auth.hasPermission('audit.index.view.ALL')"
             to="/audit"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/audit') }"
@@ -59,7 +59,7 @@
             审计
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('approval:view')"
+            v-if="auth.hasPermission('approval.index.view.ALL')"
             to="/approvals"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/approvals') }"
@@ -67,7 +67,7 @@
             审批
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('permission:view')"
+            v-if="auth.hasPermission('permission.index.view.ALL')"
             to="/permissions"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/permissions') }"
@@ -75,7 +75,7 @@
             权限
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('role:manage')"
+            v-if="auth.hasPermission('role.index.manage.ALL')"
             to="/roles"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/roles') }"
@@ -83,7 +83,7 @@
             角色
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('dashboard:view')"
+            v-if="auth.hasPermission('dashboard.index.view.ALL')"
             to="/notifications"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/notifications') }"
@@ -91,7 +91,7 @@
             通知
           </RouterLink>
           <RouterLink
-            v-if="auth.hasPermission('system:view')"
+            v-if="auth.hasPermission('system.index.view.ALL')"
             to="/system"
             class="rounded-full px-3 py-1.5 text-mosquito-ink/70 transition"
             :class="{ 'bg-mosquito-accent/10 text-mosquito-ink': route.path.startsWith('/system') }"
@@ -107,15 +107,18 @@
             <select class="mos-input !py-1 !px-2 !text-xs" v-model="selectedRole" @change="onRoleChange">
               <option value="super_admin">超级管理员</option>
               <option value="system_admin">系统管理员</option>
+              <option value="operation_director">运营总监</option>
               <option value="operation_manager">运营经理</option>
-              <option value="operation_member">运营成员</option>
+              <option value="operation_specialist">运营专员</option>
+              <option value="marketing_director">市场总监</option>
               <option value="marketing_manager">市场经理</option>
-              <option value="marketing_member">市场成员</option>
+              <option value="marketing_specialist">市场专员</option>
               <option value="finance_manager">财务经理</option>
-              <option value="finance_member">财务成员</option>
+              <option value="finance_specialist">财务专员</option>
               <option value="risk_manager">风控经理</option>
-              <option value="risk_member">风控成员</option>
-              <option value="customer_service">客服</option>
+              <option value="risk_specialist">风控专员</option>
+              <option value="cs_agent">客服专员</option>
+              <option value="cs_manager">客服主管</option>
               <option value="auditor">审计员</option>
               <option value="viewer">只读</option>
             </select>
@@ -133,7 +136,7 @@
             导出报表
           </button>
           <RouterLink
-            to="/activities/new"
+            to="/activity/new"
             class="rounded-xl bg-mosquito-accent px-3 py-2 text-sm font-semibold text-white shadow-soft"
           >
             新建活动

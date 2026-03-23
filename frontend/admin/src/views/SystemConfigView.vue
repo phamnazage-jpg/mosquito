@@ -22,7 +22,10 @@
 
     <!-- 系统参数 -->
     <div v-if="activeTab === 'params'" class="mos-card p-5">
-      <div class="space-y-4">
+      <div v-if="loading" class="py-8 text-center text-mosquito-ink/60">
+        加载中...
+      </div>
+      <div v-else class="space-y-4">
         <div v-for="config in systemParams" :key="config.key" class="flex items-center justify-between py-3 border-b border-mosquito-line">
           <div>
             <div class="font-semibold">{{ config.label }}</div>
@@ -51,8 +54,11 @@
           </div>
         </div>
       </div>
-      <div class="mt-6 flex justify-end">
-        <button class="mos-btn mos-btn-accent" @click="saveParams">保存配置</button>
+      <div class="mt-6 flex justify-end gap-2">
+        <button class="mos-btn mos-btn-secondary" @click="loadConfigs">刷新</button>
+        <PermissionButton permission="system.config.manage.ALL" :hide-when-no-permission="true" @click="saveParams">
+          {{ saving ? '保存中...' : '保存配置' }}
+        </PermissionButton>
       </div>
     </div>
 
@@ -65,7 +71,9 @@
             <div class="text-xs text-mosquito-ink/70">缓存活动列表和统计数据</div>
           </div>
           <div class="flex gap-2">
-            <button class="mos-btn mos-btn-secondary" @click="clearCache('activity')">清除缓存</button>
+            <PermissionButton permission="system.cache.manage.ALL" variant="secondary" :hide-when-no-permission="true" @click="clearCache('activity')">
+              清除缓存
+            </PermissionButton>
           </div>
         </div>
         <div class="flex items-center justify-between py-3 border-b border-mosquito-line">
@@ -74,7 +82,9 @@
             <div class="text-xs text-mosquito-ink/70">缓存用户信息和权限数据</div>
           </div>
           <div class="flex gap-2">
-            <button class="mos-btn mos-btn-secondary" @click="clearCache('user')">清除缓存</button>
+            <PermissionButton permission="system.cache.manage.ALL" variant="secondary" :hide-when-no-permission="true" @click="clearCache('user')">
+              清除缓存
+            </PermissionButton>
           </div>
         </div>
         <div class="flex items-center justify-between py-3 border-b border-mosquito-line">
@@ -83,7 +93,9 @@
             <div class="text-xs text-mosquito-ink/70">缓存奖励配置和发放记录</div>
           </div>
           <div class="flex gap-2">
-            <button class="mos-btn mos-btn-secondary" @click="clearCache('reward')">清除缓存</button>
+            <PermissionButton permission="system.cache.manage.ALL" variant="secondary" :hide-when-no-permission="true" @click="clearCache('reward')">
+              清除缓存
+            </PermissionButton>
           </div>
         </div>
         <div class="flex items-center justify-between py-3">
@@ -92,7 +104,9 @@
             <div class="text-xs text-mosquito-ink/70">清除所有系统缓存</div>
           </div>
           <div class="flex gap-2">
-            <button class="mos-btn mos-btn-danger" @click="clearCache('all')">清除全部缓存</button>
+            <PermissionButton permission="system.cache.manage.ALL" variant="danger" :hide-when-no-permission="true" @click="clearCache('all')">
+              清除全部缓存
+            </PermissionButton>
           </div>
         </div>
       </div>
@@ -102,7 +116,9 @@
     <div v-if="activeTab === 'apiKey'" class="mos-card p-5">
       <div class="flex justify-between items-center mb-4">
         <div class="font-semibold">API密钥管理</div>
-        <button class="mos-btn mos-btn-accent" @click="createApiKey">创建新密钥</button>
+        <PermissionButton permission="system.api-key.create.ALL" :hide-when-no-permission="true" @click="createApiKey">
+          创建新密钥
+        </PermissionButton>
       </div>
       <table class="w-full">
         <thead>
@@ -125,12 +141,18 @@
             </td>
             <td class="py-3 text-sm">{{ key.createdAt }}</td>
             <td class="py-3">
-              <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="toggleShowKey(key.id)">
-                {{ showKeyId === key.id ? '隐藏' : '显示' }}
-              </button>
-              <button class="mos-btn mos-btn-danger !py-1 !px-2 !text-xs ml-2" @click="deleteApiKey(key.id)">
-                删除
-              </button>
+              <PermissionButton permission="system.api-key.view.ALL" variant="secondary" @click="handleToggleShowKey(key.id)">
+                <span class="!py-1 !px-2 !text-xs">{{ showKeyId === key.id ? '隐藏' : '显示' }}</span>
+              </PermissionButton>
+              <PermissionButton :permission="key.status === 1 ? 'system.api-key.disable.ALL' : 'system.api-key.enable.ALL'" variant="secondary" @click="toggleApiKeyStatus(key.id, key.status)">
+                <span class="!py-1 !px-2 !text-xs ml-2">{{ key.status === 1 ? '禁用' : '启用' }}</span>
+              </PermissionButton>
+              <PermissionButton permission="system.api-key.reset.ALL" variant="secondary" @click="handleResetApiKey(key.id)">
+                <span class="!py-1 !px-2 !text-xs ml-2">重置</span>
+              </PermissionButton>
+              <PermissionButton permission="system.api-key.delete.ALL" variant="danger" @click="deleteApiKey(key.id)">
+                <span class="!py-1 !px-2 !text-xs ml-2">删除</span>
+              </PermissionButton>
             </td>
           </tr>
         </tbody>
@@ -143,10 +165,35 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import { systemConfigService } from '@/services/systemConfig'
+import activityService from '@/services/activity'
+import PermissionButton from '../components/PermissionButton.vue'
+
+const showMessage = (msg: string, type: 'success' | 'error' = 'success') => {
+  if (type === 'error') {
+    alert(msg)
+  } else {
+    console.log(msg)
+  }
+}
 
 const activeTab = ref('params')
 const showKeyId = ref<number | null>(null)
+const loading = ref(false)
+const saving = ref(false)
+const apiKeyLoading = ref(false)
+
+// 活动列表（用于API Key绑定）
+const activities = ref<{ id: number; name: string }[]>([])
+const loadActivities = async () => {
+  try {
+    const list = await activityService.getActivities({ size: 100 })
+    activities.value = list.map((a: any) => ({ id: a.id, name: a.name || `活动 #${a.id}` }))
+  } catch (error) {
+    console.error('加载活动列表失败:', error)
+  }
+}
 
 const tabs = [
   { key: 'params', label: '系统参数' },
@@ -154,7 +201,15 @@ const tabs = [
   { key: 'apiKey', label: 'API密钥' }
 ]
 
-const systemParams = ref([
+interface ConfigItem {
+  key: string
+  label: string
+  description: string
+  value: string | number | boolean
+  type: 'string' | 'number' | 'boolean'
+}
+
+const systemParams = ref<ConfigItem[]>([
   { key: 'reward.max.points', label: '单次奖励上限', description: '单次奖励发放的最大积分值', value: 10000, type: 'number' },
   { key: 'activity.max.count', label: '最大活动数', description: '系统允许创建的最大活动数量', value: 100, type: 'number' },
   { key: 'risk.callback.threshold', label: '回调失败阈值', description: '触发告警的回调失败率(%)', value: 5, type: 'number' },
@@ -163,25 +218,95 @@ const systemParams = ref([
   { key: 'reward.batch.size', label: '批量发放大小', description: '奖励批量发放的每批数量', value: 200, type: 'number' }
 ])
 
-const apiKeys = ref([
-  { id: 1, name: '生产环境密钥', key: 'mk_prod_xxxxxxxxxxxxx', status: 1, createdAt: '2026-01-15' },
-  { id: 2, name: '测试环境密钥', key: 'mk_test_xxxxxxxxxxxxx', status: 1, createdAt: '2026-02-01' }
-])
+const apiKeys = ref<any[]>([])
 
-const saveParams = () => {
-  alert('配置保存成功（演示）')
-}
-
-const clearCache = (type: string) => {
-  if (confirm(`确定要清除${type === 'all' ? '全部' : type}缓存吗？`)) {
-    alert('缓存清除成功（演示）')
+// 从后端加载配置
+const loadConfigs = async () => {
+  loading.value = true
+  try {
+    const result = await systemConfigService.getConfigs()
+    if (result && result.length > 0) {
+      // 将后端配置合并到本地
+      result.forEach((config: any) => {
+        const param = systemParams.value.find(p => p.key === config.key)
+        if (param) {
+          if (param.type === 'number') {
+            param.value = Number(config.value) || 0
+          } else if (param.type === 'boolean') {
+            param.value = config.value === 'true'
+          } else {
+            param.value = config.value
+          }
+        }
+      })
+    }
+  } catch (error: any) {
+    console.error('加载配置失败:', error)
+    showMessage(error.message || '加载配置失败', 'error')
+  } finally {
+    loading.value = false
   }
 }
 
-const createApiKey = () => {
+// 保存配置到后端
+const saveParams = async () => {
+  saving.value = true
+  try {
+    for (const param of systemParams.value) {
+      await systemConfigService.updateConfig(param.key, String(param.value))
+    }
+    showMessage('配置保存成功')
+    await loadConfigs()
+  } catch (error: any) {
+    console.error('保存配置失败:', error)
+    showMessage(error.message || '保存配置失败', 'error')
+  } finally {
+    saving.value = false
+  }
+}
+
+const clearCache = async (type: string) => {
+  if (confirm(`确定要清除${type === 'all' ? '全部' : type}缓存吗？`)) {
+    try {
+      await systemConfigService.clearCache(type === 'all' ? undefined : type)
+      showMessage('缓存清除成功')
+    } catch (error: any) {
+      showMessage(error.message || '清除缓存失败', 'error')
+    }
+  }
+}
+
+const createApiKey = async () => {
+  // 先加载活动列表
+  if (activities.value.length === 0) {
+    await loadActivities()
+  }
+
   const name = prompt('请输入密钥名称:')
-  if (name) {
-    alert('API密钥创建成功（演示）')
+  if (!name) return
+
+  // 让用户选择活动
+  const activityOptions = activities.value.map((a, i) => `${i + 1}. ${a.name} (ID: ${a.id})`).join('\n')
+  const activityIndexStr = prompt(`请选择绑定的活动（输入编号）：\n${activityOptions}`)
+  if (!activityIndexStr) return
+
+  const activityIndex = parseInt(activityIndexStr, 10) - 1
+  if (isNaN(activityIndex) || activityIndex < 0 || activityIndex >= activities.value.length) {
+    showMessage('请选择有效的活动编号', 'error')
+    return
+  }
+
+  const selectedActivity = activities.value[activityIndex]
+
+  try {
+    apiKeyLoading.value = true
+    const newKey = await systemConfigService.createApiKey(name, selectedActivity.id)
+    showMessage(`API密钥创建成功: ${newKey}`, 'success')
+    await loadApiKeys()
+  } catch (error: any) {
+    showMessage(error.message || '创建API密钥失败', 'error')
+  } finally {
+    apiKeyLoading.value = false
   }
 }
 
@@ -189,9 +314,97 @@ const toggleShowKey = (id: number) => {
   showKeyId.value = showKeyId.value === id ? null : id
 }
 
-const deleteApiKey = (id: number) => {
+const deleteApiKey = async (id: number) => {
   if (confirm('确定要删除这个API密钥吗？')) {
-    alert('API密钥删除成功（演示）')
+    try {
+      apiKeyLoading.value = true
+      await systemConfigService.deleteApiKey(id)
+      showMessage('API密钥删除成功')
+      await loadApiKeys()
+    } catch (error: any) {
+      showMessage(error.message || '删除API密钥失败', 'error')
+    } finally {
+      apiKeyLoading.value = false
+    }
   }
 }
+
+// 加载API密钥列表
+const loadApiKeys = async () => {
+  try {
+    apiKeyLoading.value = true
+    const keys = await systemConfigService.getApiKeys()
+    apiKeys.value = keys.map((k: any) => ({
+      id: k.id,
+      name: k.name,
+      key: k.prefix || k.apiKeyPrefix || '',
+      status: k.enabled !== false ? 1 : 0,
+      createdAt: k.createdAt || k.createdTime || new Date().toISOString().split('T')[0]
+    }))
+  } catch (error: any) {
+    console.error('加载API密钥列表失败:', error)
+    showMessage(error.message || '加载API密钥列表失败', 'error')
+  } finally {
+    apiKeyLoading.value = false
+  }
+}
+
+// 切换显示/隐藏密钥
+const handleToggleShowKey = async (id: number) => {
+  if (showKeyId.value === id) {
+    showKeyId.value = null
+    return
+  }
+  try {
+    const key = await systemConfigService.revealApiKey(id)
+    const idx = apiKeys.value.findIndex((k: any) => k.id === id)
+    if (idx >= 0) {
+      apiKeys.value[idx].key = key
+    }
+    showKeyId.value = id
+  } catch (error: any) {
+    showMessage(error.message || '获取密钥失败', 'error')
+  }
+}
+
+// 启用/禁用API密钥
+const toggleApiKeyStatus = async (id: number, currentStatus: number) => {
+  try {
+    apiKeyLoading.value = true
+    if (currentStatus === 1) {
+      await systemConfigService.disableApiKey(id)
+      showMessage('API密钥已禁用')
+    } else {
+      await systemConfigService.enableApiKey(id)
+      showMessage('API密钥已启用')
+    }
+    await loadApiKeys()
+  } catch (error: any) {
+    showMessage(error.message || '操作失败', 'error')
+  } finally {
+    apiKeyLoading.value = false
+  }
+}
+
+// 重置API密钥
+const handleResetApiKey = async (id: number) => {
+  if (confirm('确定要重置这个API密钥吗？重置后旧密钥将失效。')) {
+    try {
+      apiKeyLoading.value = true
+      const newKey = await systemConfigService.resetApiKey(id)
+      showMessage(`API密钥已重置，新密钥: ${newKey}`, 'success')
+      showKeyId.value = null
+      await loadApiKeys()
+    } catch (error: any) {
+      showMessage(error.message || '重置失败', 'error')
+    } finally {
+      apiKeyLoading.value = false
+    }
+  }
+}
+
+onMounted(() => {
+  loadConfigs()
+  loadApiKeys()
+})
 </script>

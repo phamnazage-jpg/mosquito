@@ -10,4 +10,6 @@ public interface DailyActivityStatsRepository extends JpaRepository<DailyActivit
     Optional<DailyActivityStatsEntity> findByActivityIdAndStatDate(Long activityId, LocalDate statDate);
 
     java.util.List<DailyActivityStatsEntity> findByActivityIdOrderByStatDateAsc(Long activityId);
+
+    Optional<DailyActivityStatsEntity> findByStatDate(LocalDate statDate);
 }

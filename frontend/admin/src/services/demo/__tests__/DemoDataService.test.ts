@@ -9,7 +9,7 @@ describe('demoDataService', () => {
     const originalLength = (await demoDataService.getNotifications()).length
     const created = await demoDataService.addNotification({
       title: '审批通过',
-      detail: '王晨 角色变更已通过'
+      content: '王晨 角色变更已通过'
     })
     const nextLength = (await demoDataService.getNotifications()).length
 

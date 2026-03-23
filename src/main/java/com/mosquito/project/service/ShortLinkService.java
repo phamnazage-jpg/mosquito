@@ -28,8 +28,10 @@ public class ShortLinkService {
 
     public ShortLinkEntity create(String originalUrl) {
         String code = generateUniqueCode(DEFAULT_CODE_LEN);
+        String trackingId = generateUniqueTrackingId();
         ShortLinkEntity e = new ShortLinkEntity();
         e.setCode(code);
+        e.setTrackingId(trackingId);
         e.setOriginalUrl(originalUrl);
         try {
             URI uri = URI.create(originalUrl);
@@ -53,8 +55,30 @@ public class ShortLinkService {
         return repository.save(e);
     }
 
+    /**
+     * 生成唯一的tracking_id用于回调归因
+     */
+    private String generateUniqueTrackingId() {
+        StringBuilder sb = new StringBuilder("tk_");
+        sb.append(System.currentTimeMillis());
+        sb.append("_");
+        for (int i = 0; i < 8; i++) {
+            sb.append(ALPHABET[random.nextInt(ALPHABET.length)]);
+        }
+        return sb.toString();
+    }
+
     public Optional<ShortLinkEntity> findByCode(String code) {
         return repository.findByCode(code);
+    }
+
+    /**
+     * 根据code获取tracking_id
+     */
+    public String getTrackingIdByCode(String code) {
+        return repository.findByCode(code)
+                .map(ShortLinkEntity::getTrackingId)
+                .orElse(null);
     }
 
     private String generateUniqueCode(int len) {

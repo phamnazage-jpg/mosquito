@@ -5,6 +5,7 @@ import com.mosquito.project.dto.LoginRequest;
 import com.mosquito.project.dto.LoginResponse;
 import com.mosquito.project.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,7 +31,7 @@ public class LoginController {
             LoginResponse response = authService.login(request.getUsername(), request.getPassword());
             return ResponseEntity.ok(ApiResponse.success(response, "登录成功"));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.ok(ApiResponse.error(401, e.getMessage()));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error(401, e.getMessage()));
         }
     }
 
@@ -56,7 +57,7 @@ public class LoginController {
         if (tokenInfo != null) {
             return ResponseEntity.ok(ApiResponse.success(tokenInfo));
         }
-        return ResponseEntity.ok(ApiResponse.error(401, "Token无效或已过期"));
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error(401, "Token无效或已过期"));
     }
 
     /**
@@ -67,12 +68,12 @@ public class LoginController {
         String authHeader = request.getHeader("Authorization");
         AuthService.TokenInfo tokenInfo = authService.validateToken(authHeader);
         if (tokenInfo == null) {
-            return ResponseEntity.ok(ApiResponse.error(401, "未登录或Token已过期"));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error(401, "未登录或Token已过期"));
         }
 
         AuthService.UserInfo user = authService.getUserById(tokenInfo.userId);
         if (user == null) {
-            return ResponseEntity.ok(ApiResponse.error(404, "用户不存在"));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(404, "用户不存在"));
         }
         return ResponseEntity.ok(ApiResponse.success(user));
     }

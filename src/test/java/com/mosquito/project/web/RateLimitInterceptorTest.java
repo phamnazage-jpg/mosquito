@@ -8,6 +8,8 @@ import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -29,7 +31,7 @@ class RateLimitInterceptorTest {
         given(environment.getActiveProfiles()).willReturn(new String[]{"dev"});
         given(environment.getProperty("app.rate-limit.per-minute", "100")).willReturn("100");
         
-        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, null);
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, Optional.empty());
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -49,7 +51,7 @@ class RateLimitInterceptorTest {
         given(environment.getActiveProfiles()).willReturn(new String[]{"dev"});
         given(environment.getProperty("app.rate-limit.per-minute", "100")).willReturn("100");
         
-        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, null);
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, Optional.empty());
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-API-Key", "   ");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -76,7 +78,7 @@ class RateLimitInterceptorTest {
         given(valueOperations.increment(anyString())).willReturn(1L);
         given(redisTemplate.expire(anyString(), any())).willReturn(true);
 
-        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, redisTemplate);
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, Optional.of(redisTemplate));
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-API-Key", API_KEY);
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -104,7 +106,7 @@ class RateLimitInterceptorTest {
         given(redisTemplate.opsForValue()).willReturn(valueOperations);
         given(valueOperations.increment(anyString())).willReturn(101L);
 
-        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, redisTemplate);
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, Optional.of(redisTemplate));
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-API-Key", API_KEY);
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -132,7 +134,7 @@ class RateLimitInterceptorTest {
         given(redisTemplate.opsForValue()).willReturn(valueOperations);
         given(valueOperations.increment(anyString())).willThrow(new RuntimeException("Redis connection failed"));
 
-        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, redisTemplate);
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, Optional.of(redisTemplate));
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-API-Key", API_KEY);
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -154,7 +156,7 @@ class RateLimitInterceptorTest {
         given(environment.getActiveProfiles()).willReturn(new String[]{"dev"});
         given(environment.getProperty("app.rate-limit.per-minute", "100")).willReturn("100");
 
-        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, null);
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, Optional.empty());
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-API-Key", API_KEY);
 
@@ -176,7 +178,7 @@ class RateLimitInterceptorTest {
         given(environment.getProperty("app.rate-limit.per-minute", "100")).willReturn("100");
 
         // Then
-        assertThatThrownBy(() -> new RateLimitInterceptor(environment, null))
+        assertThatThrownBy(() -> new RateLimitInterceptor(environment, Optional.empty()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Production mode requires Redis");
     }
@@ -192,7 +194,7 @@ class RateLimitInterceptorTest {
         given(environment.getProperty("app.rate-limit.per-minute", "100")).willReturn("100");
 
         // When & Then - 不应抛出异常
-        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, redisTemplate);
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, Optional.of(redisTemplate));
         assertThat(interceptor).isNotNull();
     }
 
@@ -204,7 +206,7 @@ class RateLimitInterceptorTest {
         given(environment.getActiveProfiles()).willReturn(new String[]{"dev"});
         given(environment.getProperty("app.rate-limit.per-minute", "100")).willReturn("100");
 
-        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, null);
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, Optional.empty());
         String apiKey1 = "key-1-abcdef";
         String apiKey2 = "key-2-ghijkl";
 
@@ -238,7 +240,7 @@ class RateLimitInterceptorTest {
         given(valueOperations.increment(anyString())).willReturn(1L);
         given(redisTemplate.expire(anyString(), any())).willReturn(true);
 
-        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, redisTemplate);
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, Optional.of(redisTemplate));
         String shortKey = "short";
 
         // When
@@ -262,7 +264,7 @@ class RateLimitInterceptorTest {
         given(environment.getProperty("app.rate-limit.per-minute", "100")).willReturn("100");
 
         // When & Then - 不应抛出异常
-        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, redisTemplate);
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, Optional.of(redisTemplate));
         assertThat(interceptor).isNotNull();
     }
 
@@ -279,7 +281,7 @@ class RateLimitInterceptorTest {
         given(redisTemplate.opsForValue()).willReturn(valueOperations);
         given(valueOperations.increment(anyString())).willReturn(null); // Redis返回null
 
-        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, redisTemplate);
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(environment, Optional.of(redisTemplate));
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-API-Key", API_KEY);
         MockHttpServletResponse response = new MockHttpServletResponse();

@@ -45,6 +45,7 @@ public class ShortLinkController {
 
         var e = linkOpt.get();
         String originalUrl = e.getOriginalUrl();
+        String trackingId = e.getTrackingId();
 
         if (!urlValidator.isAllowedUrl(originalUrl)) {
             log.warn("Blocked potentially malicious redirect attempt. Code: {}, URL: {}", code, originalUrl);
@@ -56,6 +57,8 @@ public class ShortLinkController {
             click.setCode(code);
             click.setActivityId(e.getActivityId());
             click.setInviterUserId(e.getInviterUserId());
+            // 保存 tracking_id 用于归因分析
+            click.setTrackingId(trackingId);
             String ip = request.getHeader("X-Forwarded-For");
             if (ip != null && !ip.isBlank()) {
                 ip = ip.split(",")[0].trim();
@@ -71,7 +74,23 @@ public class ShortLinkController {
             log.error("Failed to record link click for code {}: {}", code, ex.getMessage(), ex);
         }
         HttpHeaders headers = new HttpHeaders();
-        headers.set(HttpHeaders.LOCATION, originalUrl);
+        // 将tracking_id添加到重定向URL中
+        String redirectUrl = appendTrackingId(originalUrl, trackingId);
+        headers.set(HttpHeaders.LOCATION, redirectUrl);
+        log.info("Redirecting to {} with tracking_id={}", redirectUrl, trackingId);
         return new ResponseEntity<>(headers, HttpStatus.FOUND);
+    }
+
+    /**
+     * 将tracking_id参数添加到URL中
+     */
+    private String appendTrackingId(String url, String trackingId) {
+        if (trackingId == null || trackingId.isBlank()) {
+            return url;
+        }
+
+        // 检查URL是否已经有查询参数
+        String separator = url.contains("?") ? "&" : "?";
+        return url + separator + "tracking_id=" + trackingId;
     }
 }

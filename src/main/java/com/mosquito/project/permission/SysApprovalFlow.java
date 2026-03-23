@@ -29,6 +29,9 @@ public class SysApprovalFlow {
     @Column(name = "nodes", nullable = false, columnDefinition = "JSON")
     private String nodes;
 
+    @Column(name = "node_type", length = 20)
+    private String nodeType = "SERIAL"; // SERIAL(串行), PARALLEL(并行), COUNTERSIGN(会签)
+
     @Column(name = "timeout_hours")
     private Integer timeoutHours = 24;
 
@@ -59,6 +62,9 @@ public class SysApprovalFlow {
 
     public String getNodes() { return nodes; }
     public void setNodes(String nodes) { this.nodes = nodes; }
+
+    public String getNodeType() { return nodeType; }
+    public void setNodeType(String nodeType) { this.nodeType = nodeType; }
 
     public Integer getTimeoutHours() { return timeoutHours; }
     public void setTimeoutHours(Integer timeoutHours) { this.timeoutHours = timeoutHours; }

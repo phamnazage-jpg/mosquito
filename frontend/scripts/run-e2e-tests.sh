@@ -161,7 +161,7 @@ fi
 
 echo ""
 echo "📊 查看报告:"
-echo "   Playwright报告: npx playwright show-report e2e-report"
+echo "   Playwright报告: npx playwright show-report e2e/e2e-report"
 echo "   后端日志: tail -100 /tmp/mosquito-backend.log"
 echo "   前端日志: tail -100 /tmp/mosquito-frontend.log"
 

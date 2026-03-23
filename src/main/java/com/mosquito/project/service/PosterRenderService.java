@@ -1,5 +1,10 @@
 package com.mosquito.project.service;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 import com.mosquito.project.config.PosterConfig;
 import com.mosquito.project.domain.Activity;
 import org.slf4j.Logger;
@@ -21,11 +26,13 @@ public class PosterRenderService {
 
     private final PosterConfig posterConfig;
     private final ShortLinkService shortLinkService;
+    private final ActivityService activityService;
     private final Map<String, Image> imageCache = new ConcurrentHashMap<>();
 
-    public PosterRenderService(PosterConfig posterConfig, ShortLinkService shortLinkService) {
+    public PosterRenderService(PosterConfig posterConfig, ShortLinkService shortLinkService, ActivityService activityService) {
         this.posterConfig = posterConfig;
         this.shortLinkService = shortLinkService;
+        this.activityService = activityService;
     }
 
     public byte[] renderPoster(Long activityId, Long userId, String templateName) {
@@ -36,8 +43,8 @@ public class PosterRenderService {
 
         Activity activity = null;
         try {
-            // 获取活动信息
-            // activity = activityService.getActivityById(activityId);
+            // 获取活动信息用于渲染海报
+            activity = activityService.getActivityById(activityId);
         } catch (Exception e) {
             log.debug("Could not load activity: {}", e.getMessage());
         }
@@ -88,7 +95,8 @@ public class PosterRenderService {
 
         Activity activity = null;
         try {
-            // activity = activityService.getActivityById(activityId);
+            // 获取活动信息用于渲染海报
+            activity = activityService.getActivityById(activityId);
         } catch (Exception e) {
             log.debug("Could not load activity: {}", e.getMessage());
         }
@@ -171,8 +179,18 @@ public class PosterRenderService {
             int textY = element.getY() + fm.getAscent();
             g.drawString(content, element.getX(), textY);
         } else if ("qrcode".equals(element.getType())) {
-            g.setColor(Color.WHITE);
-            g.fillRect(element.getX(), element.getY(), element.getWidth(), element.getHeight());
+            // 生成真正的二维码
+            try {
+                String qrData = content; // 使用短链接作为二维码内容
+                int qrSize = Math.min(element.getWidth(), element.getHeight());
+                BufferedImage qrImage = generateQRCodeImage(qrData, qrSize, qrSize);
+                g.drawImage(qrImage, element.getX(), element.getY(), element.getWidth(), element.getHeight(), null);
+                log.debug("Generated QR code for URL: {}", qrData);
+            } catch (Exception e) {
+                log.warn("Failed to generate QR code, using placeholder: {}", e.getMessage());
+                g.setColor(Color.WHITE);
+                g.fillRect(element.getX(), element.getY(), element.getWidth(), element.getHeight());
+            }
         } else if ("rect".equals(element.getType())) {
             g.setColor(Color.decode(element.getBackground() != null ? element.getBackground() : "#ffffff"));
             g.fillRect(element.getX(), element.getY(), element.getWidth(), element.getHeight());
@@ -213,5 +231,25 @@ public class PosterRenderService {
     private String escapeHtml(String text) {
         if (text == null) return "";
         return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
+    /**
+     * 生成二维码图片
+     */
+    private BufferedImage generateQRCodeImage(String content, int width, int height) throws WriterException {
+        QRCodeWriter qrCodeWriter = new QRCodeWriter();
+        Map<EncodeHintType, Object> hints = new java.util.HashMap<>();
+        hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
+        hints.put(EncodeHintType.MARGIN, 1);
+
+        BitMatrix bitMatrix = qrCodeWriter.encode(content, BarcodeFormat.QR_CODE, width, height, hints);
+
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                image.setRGB(x, y, bitMatrix.get(x, y) ? 0x000000 : 0xFFFFFF);
+            }
+        }
+        return image;
     }
 }

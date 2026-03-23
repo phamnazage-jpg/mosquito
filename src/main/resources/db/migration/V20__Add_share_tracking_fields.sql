@@ -18,8 +18,8 @@ CREATE TABLE IF NOT EXISTS share_daily_stats (
     total_clicks BIGINT DEFAULT 0,
     unique_visitors BIGINT DEFAULT 0,
     top_source VARCHAR(64),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(activity_id, stat_date)
 );
 

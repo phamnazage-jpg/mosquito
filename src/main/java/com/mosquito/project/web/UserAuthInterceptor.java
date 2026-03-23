@@ -1,7 +1,6 @@
 package com.mosquito.project.web;
 
-import com.mosquito.project.security.IntrospectionResponse;
-import com.mosquito.project.security.UserIntrospectionService;
+import com.mosquito.project.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
@@ -9,10 +8,10 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 public class UserAuthInterceptor implements HandlerInterceptor {
 
-    private final UserIntrospectionService introspectionService;
+    private final AuthService authService;
 
-    public UserAuthInterceptor(UserIntrospectionService introspectionService) {
-        this.introspectionService = introspectionService;
+    public UserAuthInterceptor(AuthService authService) {
+        this.authService = authService;
     }
 
     @Override
@@ -23,18 +22,25 @@ public class UserAuthInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        IntrospectionResponse result = introspectionService.introspect(authorization);
-        if (!result.isActive()) {
+        AuthService.TokenInfo tokenInfo = authService.validateToken(authorization);
+        if (tokenInfo == null) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return false;
         }
 
-        request.setAttribute("userId", result.getUserId());
-        request.setAttribute("tenantId", result.getTenantId());
-        request.setAttribute("roles", result.getRoles());
-        request.setAttribute("scopes", result.getScopes());
-        request.setAttribute("tokenId", result.getJti());
-        request.setAttribute("tokenExp", result.getExp());
+        // 获取用户信息并设置到request属性中
+        AuthService.UserInfo user = authService.getUserById(tokenInfo.userId);
+        if (user == null) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return false;
+        }
+
+        request.setAttribute("userId", tokenInfo.userId);
+        request.setAttribute("username", user.username);
+        request.setAttribute("displayName", user.displayName);
+        request.setAttribute("departmentId", user.departmentId);
+        request.setAttribute("roles", user.roles);
+        request.setAttribute("permissions", user.permissions);
         return true;
     }
 }

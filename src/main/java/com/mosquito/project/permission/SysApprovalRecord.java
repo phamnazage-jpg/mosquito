@@ -35,11 +35,28 @@ public class SysApprovalRecord {
     @Column(name = "current_approver_id")
     private Long currentApproverId;
 
+    // 并行/会签支持字段
+    @Column(name = "approver_ids", length = 500)
+    private String approverIds; // JSON数组格式
+
+    @Column(name = "approved_count")
+    private Integer approvedCount = 0;
+
+    @Column(name = "rejected_count")
+    private Integer rejectedCount = 0;
+
+    @Column(name = "required_approvals")
+    private Integer requiredApprovals = 1;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    // 业务扩展数据（JSON格式，存储业务相关的额外信息）
+    @Column(name = "biz_data", length = 2000)
+    private String bizData;
 
     // Getters and Setters
     public Long getId() { return id; }
@@ -66,9 +83,24 @@ public class SysApprovalRecord {
     public Long getCurrentApproverId() { return currentApproverId; }
     public void setCurrentApproverId(Long currentApproverId) { this.currentApproverId = currentApproverId; }
 
+    public String getApproverIds() { return approverIds; }
+    public void setApproverIds(String approverIds) { this.approverIds = approverIds; }
+
+    public Integer getApprovedCount() { return approvedCount; }
+    public void setApprovedCount(Integer approvedCount) { this.approvedCount = approvedCount; }
+
+    public Integer getRejectedCount() { return rejectedCount; }
+    public void setRejectedCount(Integer rejectedCount) { this.rejectedCount = rejectedCount; }
+
+    public Integer getRequiredApprovals() { return requiredApprovals; }
+    public void setRequiredApprovals(Integer requiredApprovals) { this.requiredApprovals = requiredApprovals; }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    public String getBizData() { return bizData; }
+    public void setBizData(String bizData) { this.bizData = bizData; }
 }

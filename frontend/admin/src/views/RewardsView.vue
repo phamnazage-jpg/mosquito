@@ -12,8 +12,12 @@
         <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="selectAll">
           {{ allSelected ? '取消全选' : '全选' }}
         </button>
-        <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="batchIssue">批量发放</button>
-        <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="batchRollback">批量回滚</button>
+        <PermissionButton permission="reward.index.batch.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchIssue">
+          批量发放
+        </PermissionButton>
+        <PermissionButton permission="reward.index.cancel.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchRollback">
+          批量回滚
+        </PermissionButton>
         <input class="mos-input !py-1 !px-2 !text-xs w-44" v-model="batchReason" placeholder="批量回滚原因" />
       </template>
       <template #default>
@@ -38,12 +42,33 @@
               <div class="flex items-center gap-3 text-xs text-mosquito-ink/70">
                 <span>{{ reward.points }} 积分</span>
                 <span class="rounded-full bg-mosquito-accent/10 px-2 py-1 text-[10px] font-semibold text-mosquito-brand">{{ reward.status }}</span>
-                <button
-                  class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs"
+                <PermissionButton
+                  v-if="reward.status === '已发放'"
+                  permission="reward.index.cancel.ALL"
+                  variant="secondary"
+                  :hide-when-no-permission="true"
                   @click="handleActionClick(reward)"
                 >
-                  {{ actionLabel(reward) }}
-                </button>
+                  回滚
+                </PermissionButton>
+                <PermissionButton
+                  v-else-if="reward.status === '发放失败'"
+                  permission="reward.index.grant.ALL"
+                  variant="secondary"
+                  :hide-when-no-permission="true"
+                  @click="handleActionClick(reward)"
+                >
+                  重试
+                </PermissionButton>
+                <PermissionButton
+                  v-else
+                  permission="reward.index.grant.ALL"
+                  variant="secondary"
+                  :hide-when-no-permission="true"
+                  @click="handleActionClick(reward)"
+                >
+                  发放
+                </PermissionButton>
               </div>
             </div>
             <div
@@ -75,7 +100,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useDataService } from '../services'
 import { downloadCsv } from '../utils/export'
 import { useAuditStore } from '../stores/audit'
+import { useAuthStore } from '../stores/auth'
 import ListSection from '../components/ListSection.vue'
+import PermissionButton from '../components/PermissionButton.vue'
 import ExportFieldPanel, { type ExportField } from '../components/ExportFieldPanel.vue'
 import { useExportFields } from '../composables/useExportFields'
 import { normalizeRewardReason } from '../utils/reward'
@@ -94,6 +121,7 @@ type RewardItem = {
 const rewards = ref<RewardItem[]>([])
 const service = useDataService()
 const auditStore = useAuditStore()
+const authStore = useAuthStore()
 const query = ref('')
 const selectedIds = ref<string[]>([])
 const startDate = ref('')
@@ -121,24 +149,46 @@ const { selected: exportSelected, setSelected: setExportSelected } = useExportFi
   exportFields.map((field) => field.key)
 )
 
-const exportRewards = () => {
-  const headers = exportFields
-    .filter((field) => exportSelected.value.includes(field.key))
-    .map((field) => field.label)
-  const rows = rewards.value.map((item) =>
-    exportFields
-      .filter((field) => exportSelected.value.includes(field.key))
-      .map((field) => {
-        if (field.key === 'userName') return item.userName
-        if (field.key === 'points') return String(item.points)
-        if (field.key === 'status') return item.status
-        if (field.key === 'issuedAt') return formatDate(item.issuedAt)
-        if (field.key === 'batchId') return item.batchId
-        if (field.key === 'batchStatus') return item.batchStatus
-        return item.note ?? ''
+const exportRewards = async () => {
+  if (authStore.mode === 'real') {
+    // 真实模式：调用后端导出接口
+    try {
+      const blob = await service.exportRewards({
+        startDate: startDate.value || undefined,
+        endDate: endDate.value || undefined
       })
-  )
-  downloadCsv('rewards-demo.csv', headers, rows)
+      // 创建下载链接
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `rewards_${new Date().toISOString().slice(0, 10)}.csv`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    } catch (error) {
+      console.error('导出失败:', error)
+    }
+  } else {
+    // 演示模式：本地CSV导出
+    const headers = exportFields
+      .filter((field) => exportSelected.value.includes(field.key))
+      .map((field) => field.label)
+    const rows = rewards.value.map((item) =>
+      exportFields
+        .filter((field) => exportSelected.value.includes(field.key))
+        .map((field) => {
+          if (field.key === 'userName') return item.userName
+          if (field.key === 'points') return String(item.points)
+          if (field.key === 'status') return item.status
+          if (field.key === 'issuedAt') return formatDate(item.issuedAt)
+          if (field.key === 'batchId') return item.batchId
+          if (field.key === 'batchStatus') return item.batchStatus
+          return item.note ?? ''
+        })
+    )
+    downloadCsv('rewards-demo.csv', headers, rows)
+  }
 }
 
 
@@ -146,22 +196,65 @@ onMounted(async () => {
   rewards.value = await service.getRewards()
 })
 
-const applyIssue = (reward: RewardItem) => {
-  reward.status = '已发放'
-  reward.note = undefined
-  auditStore.addLog('发放奖励', reward.userName)
+const applyIssue = async (reward: RewardItem) => {
+  if (authStore.mode === 'real') {
+    // 真实模式：调用后端API
+    try {
+      await service.grantReward(Number(reward.id))
+      // 刷新数据
+      rewards.value = await service.getRewards()
+      auditStore.addLog('发放奖励', reward.userName)
+    } catch (error) {
+      console.error('发放奖励失败:', error)
+      alert(error instanceof Error ? error.message : '发放奖励失败')
+    }
+  } else {
+    // 演示模式：本地状态变更
+    reward.status = '已发放'
+    reward.note = undefined
+    auditStore.addLog('发放奖励', reward.userName)
+  }
 }
 
-const rollbackIssue = (reward: RewardItem, reason: string) => {
-  reward.status = '待发放'
-  reward.note = `回滚原因：${reason}`
-  auditStore.addLog('回滚奖励', `${reward.userName}：${reason}`)
+const rollbackIssue = async (reward: RewardItem, reason: string) => {
+  if (authStore.mode === 'real') {
+    // 真实模式：调用后端API
+    try {
+      await service.cancelReward(Number(reward.id), reason)
+      // 刷新数据
+      rewards.value = await service.getRewards()
+      auditStore.addLog('回滚奖励', `${reward.userName}：${reason}`)
+    } catch (error) {
+      console.error('回滚奖励失败:', error)
+      alert(error instanceof Error ? error.message : '回滚奖励失败')
+    }
+  } else {
+    // 演示模式：本地状态变更
+    reward.status = '待发放'
+    reward.note = `回滚原因：${reason}`
+    auditStore.addLog('回滚奖励', `${reward.userName}：${reason}`)
+  }
 }
 
-const retryIssue = (reward: RewardItem, reason: string) => {
-  reward.status = '已发放'
-  reward.note = `重试原因：${reason}`
-  auditStore.addLog('重试发放奖励', `${reward.userName}：${reason}`)
+const retryIssue = async (reward: RewardItem, reason: string) => {
+  if (authStore.mode === 'real') {
+    // 真实模式：调用后端API（先取消再发放）
+    try {
+      await service.cancelReward(Number(reward.id), reason)
+      await service.grantReward(Number(reward.id))
+      // 刷新数据
+      rewards.value = await service.getRewards()
+      auditStore.addLog('重试发放奖励', `${reward.userName}：${reason}`)
+    } catch (error) {
+      console.error('重试发放失败:', error)
+      alert(error instanceof Error ? error.message : '重试发放失败')
+    }
+  } else {
+    // 演示模式：本地状态变更
+    reward.status = '已发放'
+    reward.note = `重试原因：${reason}`
+    auditStore.addLog('重试发放奖励', `${reward.userName}：${reason}`)
+  }
 }
 
 const actionLabel = (reward: RewardItem) => {
@@ -231,18 +324,50 @@ const selectAll = () => {
   }
 }
 
-const batchIssue = () => {
-  filteredRewards.value
-    .filter((item) => selectedIds.value.includes(item.id))
-    .forEach(applyIssue)
+const batchIssue = async () => {
+  if (authStore.mode === 'real') {
+    // 真实模式：调用批量API
+    const ids = filteredRewards.value
+      .filter((item) => selectedIds.value.includes(item.id))
+      .map((item) => Number(item.id))
+    try {
+      await service.batchGrantRewards(ids)
+      rewards.value = await service.getRewards()
+      auditStore.addLog('批量发放奖励', `${ids.length} 条记录`)
+    } catch (error) {
+      console.error('批量发放失败:', error)
+      alert(error instanceof Error ? error.message : '批量发放失败')
+    }
+  } else {
+    // 演示模式：本地状态变更
+    filteredRewards.value
+      .filter((item) => selectedIds.value.includes(item.id))
+      .forEach(applyIssue)
+  }
   selectedIds.value = []
 }
 
-const batchRollback = () => {
+const batchRollback = async () => {
   const reason = normalizeRewardReason(batchReason.value, '批量回滚')
-  filteredRewards.value
-    .filter((item) => selectedIds.value.includes(item.id))
-    .forEach((item) => rollbackIssue(item, reason))
+  if (authStore.mode === 'real') {
+    // 真实模式：逐个调用API
+    const items = filteredRewards.value.filter((item) => selectedIds.value.includes(item.id))
+    try {
+      for (const item of items) {
+        await service.cancelReward(Number(item.id), reason)
+      }
+      rewards.value = await service.getRewards()
+      auditStore.addLog('批量回滚奖励', `${items.length} 条记录：${reason}`)
+    } catch (error) {
+      console.error('批量回滚失败:', error)
+      alert(error instanceof Error ? error.message : '批量回滚失败')
+    }
+  } else {
+    // 演示模式：本地状态变更
+    filteredRewards.value
+      .filter((item) => selectedIds.value.includes(item.id))
+      .forEach((item) => rollbackIssue(item, reason))
+  }
   selectedIds.value = []
   batchReason.value = ''
 }

@@ -3,11 +3,14 @@ package com.mosquito.project.service;
 import com.mosquito.project.dto.ShareMetricsResponse;
 import com.mosquito.project.dto.ShareTrackingResponse;
 import com.mosquito.project.persistence.entity.LinkClickEntity;
+import com.mosquito.project.persistence.entity.ShortLinkEntity;
 import com.mosquito.project.persistence.repository.ActivityRepository;
 import com.mosquito.project.persistence.repository.LinkClickRepository;
+import com.mosquito.project.persistence.repository.ShortLinkRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
@@ -21,16 +24,30 @@ public class ShareTrackingService {
     private final LinkClickRepository linkClickRepository;
     private final ActivityRepository activityRepository;
     private final ShareConfigService shareConfigService;
+    private final ShortLinkRepository shortLinkRepository;
 
-    public ShareTrackingService(LinkClickRepository linkClickRepository, ActivityRepository activityRepository, ShareConfigService shareConfigService) {
+    public ShareTrackingService(LinkClickRepository linkClickRepository, ActivityRepository activityRepository,
+                               ShareConfigService shareConfigService, ShortLinkRepository shortLinkRepository) {
         this.linkClickRepository = linkClickRepository;
         this.activityRepository = activityRepository;
         this.shareConfigService = shareConfigService;
+        this.shortLinkRepository = shortLinkRepository;
     }
 
+    @Transactional
     public ShareTrackingResponse createShareTracking(Long activityId, Long inviterUserId, String source, Map<String, String> params) {
         String trackingId = UUID.randomUUID().toString();
         String shortCode = generateShortCode();
+
+        // 持久化tracking_id到short_links表
+        ShortLinkEntity shortLink = new ShortLinkEntity();
+        shortLink.setCode(shortCode);
+        shortLink.setOriginalUrl("/?activityId=" + activityId + "&inviter=" + inviterUserId + "&trackingId=" + trackingId);
+        shortLink.setActivityId(activityId);
+        shortLink.setInviterUserId(inviterUserId);
+        shortLink.setTrackingId(trackingId);
+        shortLink.setCreatedAt(OffsetDateTime.now());
+        shortLinkRepository.save(shortLink);
 
         ShareTrackingResponse response = new ShareTrackingResponse(
             trackingId,
@@ -47,20 +64,42 @@ public class ShareTrackingService {
     }
 
     public void recordClick(String shortCode, String ip, String userAgent, String referer, Map<String, String> params) {
+        // 尝试从params获取trackingId或从shortLink查询
+        String trackingIdFromParams = params != null ? params.get("trackingId") : null;
+        final String trackingId;
+        if (trackingIdFromParams != null) {
+            trackingId = trackingIdFromParams;
+        } else {
+            // 从shortLink表查询
+            trackingId = shortLinkRepository.findByCode(shortCode).map(link -> link.getTrackingId()).orElse(null);
+        }
+        recordClick(shortCode, trackingId, ip, userAgent, referer, params);
+    }
+
+    public void recordClick(String shortCode, String trackingId, String ip, String userAgent, String referer, Map<String, String> params) {
         try {
             LinkClickEntity click = new LinkClickEntity();
             click.setCode(shortCode);
+            click.setTrackingId(trackingId);
             click.setIp(ip);
             click.setUserAgent(userAgent);
             click.setReferer(referer);
             click.setCreatedAt(OffsetDateTime.now());
+
+            // 从shortLink获取activityId和inviterUserId
+            if (trackingId != null) {
+                shortLinkRepository.findByTrackingId(trackingId).ifPresent(link -> {
+                    click.setActivityId(link.getActivityId());
+                    click.setInviterUserId(link.getInviterUserId());
+                });
+            }
 
             if (params != null) {
                 click.setParams(new HashMap<>(params));
             }
 
             linkClickRepository.save(click);
-            log.debug("Recorded click for short code: {}", shortCode);
+            log.debug("Recorded click for short code: {}, trackingId: {}", shortCode, trackingId);
         } catch (Exception e) {
             log.error("Failed to record click for code {}: {}", shortCode, e.getMessage());
         }

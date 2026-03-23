@@ -2,6 +2,8 @@
  * 部门管理服务
  */
 
+import { authFetch, baseUrl } from './authHelper'
+
 export interface Department {
   id?: number
   deptName: string
@@ -20,11 +22,11 @@ export interface ApiResponse<T> {
 }
 
 class DepartmentService {
-  private baseUrl = '/api'
+  private baseUrl = baseUrl || '/api/v1'
 
   async getDepartments(): Promise<Department[]> {
-    const response = await fetch(`${this.baseUrl}/departments`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/departments`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<Department[]>
     if (result.code !== 200) {
@@ -34,8 +36,8 @@ class DepartmentService {
   }
 
   async getDepartmentById(id: number): Promise<Department | null> {
-    const response = await fetch(`${this.baseUrl}/departments/${id}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/departments/${id}`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<Department>
     if (result.code !== 200) {
@@ -45,10 +47,10 @@ class DepartmentService {
   }
 
   async createDepartment(data: Department): Promise<number> {
-    const response = await fetch(`${this.baseUrl}/departments`, {
+    const response = await authFetch(`${this.baseUrl}/departments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+      credentials: undefined,
       body: JSON.stringify(data)
     })
     const result = await response.json() as ApiResponse<number>
@@ -59,10 +61,10 @@ class DepartmentService {
   }
 
   async updateDepartment(id: number, data: Department): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/departments/${id}`, {
+    const response = await authFetch(`${this.baseUrl}/departments/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+      credentials: undefined,
       body: JSON.stringify(data)
     })
     const result = await response.json() as ApiResponse<void>
@@ -72,9 +74,9 @@ class DepartmentService {
   }
 
   async deleteDepartment(id: number): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/departments/${id}`, {
+    const response = await authFetch(`${this.baseUrl}/departments/${id}`, {
       method: 'DELETE',
-      credentials: 'include'
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<void>
     if (result.code !== 200) {

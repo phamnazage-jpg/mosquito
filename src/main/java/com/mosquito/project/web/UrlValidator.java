@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 @Component
 public class UrlValidator {
@@ -14,6 +16,8 @@ public class UrlValidator {
     private static final Logger log = LoggerFactory.getLogger(UrlValidator.class);
 
     private static final String[] ALLOWED_SCHEMES = {"http", "https"};
+    private static final Pattern DOMAIN_PATTERN =
+        Pattern.compile("^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$");
 
     public boolean isAllowedUrl(String url) {
         if (url == null || url.isBlank()) {
@@ -64,6 +68,18 @@ public class UrlValidator {
             return false;
         }
 
+        String hostLower = host.toLowerCase(Locale.ROOT);
+        if (hostLower.equals("localhost") || hostLower.equals("127.0.0.1") ||
+            hostLower.equals("::1") || hostLower.equals("0.0.0.0")) {
+            log.warn("Host is localhost variant: {}", host);
+            return false;
+        }
+
+        // 对域名仅做格式校验，避免运行环境 DNS 限制导致误判
+        if (!isIpLiteral(host)) {
+            return DOMAIN_PATTERN.matcher(host).matches();
+        }
+
         try {
             InetAddress address = InetAddress.getByName(host);
 
@@ -92,13 +108,6 @@ public class UrlValidator {
                 return false;
             }
 
-            String hostLower = host.toLowerCase();
-            if (hostLower.equals("localhost") || hostLower.equals("127.0.0.1") ||
-                hostLower.equals("::1") || hostLower.equals("0.0.0.0")) {
-                log.warn("Host is localhost variant: {}", host);
-                return false;
-            }
-
             if (isPrivateIpRange(address)) {
                 log.warn("Host is in private IP range: {}", host);
                 return false;
@@ -109,6 +118,11 @@ public class UrlValidator {
             log.error("Error resolving host: {} - {}", host, e.getMessage());
             return false;
         }
+    }
+
+    private boolean isIpLiteral(String host) {
+        // IPv6 字面量或 IPv4 数字地址
+        return host.contains(":") || host.matches("^\\d+\\.\\d+\\.\\d+\\.\\d+$");
     }
 
     private boolean isPrivateIpRange(InetAddress address) {

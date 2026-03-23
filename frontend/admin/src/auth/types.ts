@@ -9,6 +9,7 @@ export type AuthUser = {
 
 export type AuthState = {
   user: AuthUser | null
+  token: string | null
   mode: 'demo' | 'real'
 }
 

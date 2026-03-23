@@ -2,6 +2,7 @@
  * 权限服务 - 与后端权限API交互
  */
 
+import { authFetch, baseUrl } from './authHelper'
 import type { AdminRole, Permission, DataScope, RoleInfo, PermissionInfo } from '../auth/roles'
 
 export interface UserPermissions {
@@ -21,14 +22,14 @@ export interface ApiResponse<T> {
  * 权限服务类
  */
 class PermissionService {
-  private baseUrl = '/api'
+  private baseUrl = baseUrl || '/api/v1'
 
   /**
    * 获取当前用户权限信息
    */
   async getUserPermissions(): Promise<UserPermissions> {
-    const response = await fetch(`${this.baseUrl}/permissions/current`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/permissions/current`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<UserPermissions>
     if (result.code !== 200) {
@@ -41,8 +42,8 @@ class PermissionService {
    * 检查用户是否拥有指定权限
    */
   async hasPermission(permissionCode: Permission): Promise<boolean> {
-    const response = await fetch(`${this.baseUrl}/permissions/check?permissionCode=${permissionCode}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/permissions/check?permissionCode=${permissionCode}`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<boolean>
     return result.code === 200 && result.data
@@ -52,8 +53,8 @@ class PermissionService {
    * 检查用户是否拥有指定角色
    */
   async hasRole(roleCode: AdminRole): Promise<boolean> {
-    const response = await fetch(`${this.baseUrl}/permissions/role?roleCode=${roleCode}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/permissions/role?roleCode=${roleCode}`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<boolean>
     return result.code === 200 && result.data
@@ -63,8 +64,8 @@ class PermissionService {
    * 获取用户数据权限范围
    */
   async getDataScope(): Promise<DataScope> {
-    const response = await fetch(`${this.baseUrl}/permissions/datascope`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/permissions/datascope`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<DataScope>
     if (result.code !== 200) {
@@ -77,8 +78,8 @@ class PermissionService {
    * 获取所有角色列表
    */
   async getRoles(): Promise<RoleInfo[]> {
-    const response = await fetch(`${this.baseUrl}/roles`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/roles`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<RoleInfo[]>
     if (result.code !== 200) {
@@ -91,8 +92,8 @@ class PermissionService {
    * 获取所有权限列表
    */
   async getPermissions(): Promise<PermissionInfo[]> {
-    const response = await fetch(`${this.baseUrl}/permissions`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/permissions`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<PermissionInfo[]>
     if (result.code !== 200) {
@@ -105,10 +106,10 @@ class PermissionService {
    * 分配角色给用户
    */
   async assignRole(userId: number, roleIds: number[]): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/users/${userId}/roles`, {
+    const response = await authFetch(`${this.baseUrl}/users/${userId}/roles`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+      credentials: undefined,
       body: JSON.stringify({ roleIds })
     })
     const result = await response.json() as ApiResponse<void>
@@ -121,10 +122,10 @@ class PermissionService {
    * 分配权限给角色
    */
   async assignPermissions(roleId: number, permissionIds: number[]): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/roles/${roleId}/permissions`, {
+    const response = await authFetch(`${this.baseUrl}/roles/${roleId}/permissions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+      credentials: undefined,
       body: JSON.stringify({ permissionIds })
     })
     const result = await response.json() as ApiResponse<void>

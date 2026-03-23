@@ -6,7 +6,11 @@ import com.mosquito.project.persistence.entity.UserInviteEntity;
 import com.mosquito.project.service.ShortLinkService;
 import com.mosquito.project.service.PosterRenderService;
 import com.mosquito.project.service.ShareConfigService;
+import com.mosquito.project.service.ActivityService;
 import com.mosquito.project.persistence.repository.UserInviteRepository;
+import com.mosquito.project.domain.Activity;
+import com.mosquito.project.domain.User;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -32,36 +36,102 @@ public class UserExperienceController {
     private final UserInviteRepository userInviteRepository;
     private final PosterRenderService posterRenderService;
     private final ShareConfigService shareConfigService;
+    private final ActivityService activityService;
     private final com.mosquito.project.persistence.repository.UserRewardRepository userRewardRepository;
 
     public UserExperienceController(ShortLinkService shortLinkService, UserInviteRepository userInviteRepository,
                                     PosterRenderService posterRenderService, ShareConfigService shareConfigService,
+                                    ActivityService activityService,
                                     com.mosquito.project.persistence.repository.UserRewardRepository userRewardRepository) {
         this.shortLinkService = shortLinkService;
         this.userInviteRepository = userInviteRepository;
         this.posterRenderService = posterRenderService;
         this.shareConfigService = shareConfigService;
+        this.activityService = activityService;
         this.userRewardRepository = userRewardRepository;
+    }
+
+    /**
+     * 校验用户是否有权访问目标用户群活动
+     * 若活动配置了目标用户群但用户不在其中，抛出异常
+     */
+    private void validateTargetUserAccess(Long activityId, Long userId) {
+        Activity activity = activityService.getActivityById(activityId);
+        if (activity != null) {
+            User user = new User(userId, null);
+            activityService.accessActivity(activity, user);
+        }
+    }
+
+    /**
+     * 获取当前登录用户ID
+     * 优先从token中获取，若无则返回null（用于SDK兼容场景的降级判断）
+     */
+    private Long getCurrentUserId(HttpServletRequest request) {
+        Object userIdObj = request.getAttribute("userId");
+        if (userIdObj instanceof Long) {
+            return (Long) userIdObj;
+        } else if (userIdObj instanceof Integer) {
+            return ((Integer) userIdObj).longValue();
+        }
+        return null;
     }
 
     @GetMapping("/invitation-info")
     public ResponseEntity<ApiResponse<ShortenResponse>> getInvitationInfo(
         @RequestParam Long activityId,
-        @RequestParam Long userId,
-        @RequestParam(required = false, defaultValue = "default") String template
+        @RequestParam(required = false) Long userIdParam,
+        @RequestParam(required = false, defaultValue = "default") String template,
+        HttpServletRequest request
     ) {
+        // 必须使用token中的用户ID，禁止参数降级
+        Long userId = getCurrentUserId(request);
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error(401, "无法获取用户身份"));
+        }
+
+        // 校验目标用户群访问权限
+        validateTargetUserAccess(activityId, userId);
+
         String shareUrl = shareConfigService.buildShareUrl(activityId, userId, template, null);
         var e = shortLinkService.create(shareUrl);
-        ShortenResponse payload = new ShortenResponse(e.getCode(), "/r/" + e.getCode(), e.getOriginalUrl());
+        ShortenResponse payload = new ShortenResponse(e.getCode(), "/r/" + e.getCode(), e.getOriginalUrl(), e.getTrackingId());
         return ResponseEntity.ok(ApiResponse.success(payload));
+    }
+
+    /**
+     * SDK兼容接口：share-url
+     * 与 invitation-info 等效，支持SDK调用
+     */
+    @GetMapping("/share-url")
+    public ResponseEntity<ApiResponse<ShortenResponse>> getShareUrl(
+        @RequestParam Long activityId,
+        @RequestParam(required = false) Long userIdParam,
+        @RequestParam(required = false, defaultValue = "default") String template,
+        HttpServletRequest request
+    ) {
+        // 复用 invitation-info 的逻辑
+        return getInvitationInfo(activityId, userIdParam, template, request);
     }
 
     @GetMapping("/share-meta")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getShareMeta(
         @RequestParam Long activityId,
-        @RequestParam Long userId,
-        @RequestParam(required = false, defaultValue = "default") String template
+        @RequestParam(required = false) Long userIdParam,
+        @RequestParam(required = false, defaultValue = "default") String template,
+        HttpServletRequest request
     ) {
+        // 必须使用token中的用户ID，禁止参数降级
+        Long userId = getCurrentUserId(request);
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error(401, "无法获取用户身份"));
+        }
+
+        // 校验目标用户群访问权限
+        validateTargetUserAccess(activityId, userId);
+
         Map<String, Object> meta = shareConfigService.getShareMeta(activityId, userId, template);
         return ResponseEntity.ok(ApiResponse.success(meta));
     }
@@ -69,10 +139,18 @@ public class UserExperienceController {
     @GetMapping("/invited-friends")
     public ResponseEntity<ApiResponse<List<FriendDto>>> getInvitedFriends(
         @RequestParam Long activityId,
-        @RequestParam Long userId,
+        @RequestParam(required = false) Long userIdParam,
         @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "20") int size
+        @RequestParam(defaultValue = "20") int size,
+        HttpServletRequest request
     ) {
+        // 必须使用token中的用户ID，禁止参数降级
+        Long userId = getCurrentUserId(request);
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error(401, "无法获取用户身份"));
+        }
+
         List<UserInviteEntity> all = userInviteRepository.findByActivityIdAndInviterUserId(activityId, userId);
         int from = Math.max(0, page * Math.max(1, size));
         if (from >= all.size()) {
@@ -88,9 +166,23 @@ public class UserExperienceController {
     @GetMapping(value = "/poster/image", produces = MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<byte[]> getPosterImage(
         @RequestParam Long activityId,
-        @RequestParam Long userId,
-        @RequestParam(required = false, defaultValue = "default") String template
+        @RequestParam(required = false) Long userIdParam,
+        @RequestParam(required = false, defaultValue = "default") String template,
+        HttpServletRequest request
     ) {
+        // 优先使用token中的用户ID，防止越权
+        Long userId = getCurrentUserId(request);
+        // 如果token中没有用户ID，才使用请求参数（SDK兼容场景）
+        if (userId == null) {
+            userId = userIdParam;
+        }
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        // 校验目标用户群访问权限
+        validateTargetUserAccess(activityId, userId);
+
         try {
             byte[] image = posterRenderService.renderPoster(activityId, userId, template);
             HttpHeaders headers = new HttpHeaders();
@@ -106,9 +198,23 @@ public class UserExperienceController {
     @GetMapping(value = "/poster/html", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> getPosterHtml(
         @RequestParam Long activityId,
-        @RequestParam Long userId,
-        @RequestParam(required = false, defaultValue = "default") String template
+        @RequestParam(required = false) Long userIdParam,
+        @RequestParam(required = false, defaultValue = "default") String template,
+        HttpServletRequest request
     ) {
+        // 优先使用token中的用户ID，防止越权
+        Long userId = getCurrentUserId(request);
+        // 如果token中没有用户ID，才使用请求参数（SDK兼容场景）
+        if (userId == null) {
+            userId = userIdParam;
+        }
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        // 校验目标用户群访问权限
+        validateTargetUserAccess(activityId, userId);
+
         try {
             String html = posterRenderService.renderPosterHtml(activityId, userId, template);
             return ResponseEntity.ok()
@@ -135,10 +241,22 @@ public class UserExperienceController {
     @GetMapping("/rewards")
     public ResponseEntity<ApiResponse<List<RewardDto>>> getRewards(
         @RequestParam Long activityId,
-        @RequestParam Long userId,
+        @RequestParam(required = false) Long userIdParam,
         @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "20") int size
+        @RequestParam(defaultValue = "20") int size,
+        HttpServletRequest request
     ) {
+        // 优先使用token中的用户ID，防止越权
+        Long userId = getCurrentUserId(request);
+        // 如果token中没有用户ID，才使用请求参数（SDK兼容场景）
+        if (userId == null) {
+            userId = userIdParam;
+        }
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error(401, "无法获取用户身份"));
+        }
+
         var all = userRewardRepository.findByActivityIdAndUserIdOrderByCreatedAtDesc(activityId, userId);
         int from = Math.max(0, page * Math.max(1, size));
         if (from >= all.size()) {

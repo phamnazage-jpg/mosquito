@@ -20,6 +20,9 @@ public class DailyActivityStatsEntity {
     @Column(name = "views", nullable = false)
     private Integer views;
 
+    @Column(name = "unique_visitors", nullable = false)
+    private Integer uniqueVisitors;
+
     @Column(name = "shares", nullable = false)
     private Integer shares;
 
@@ -37,6 +40,8 @@ public class DailyActivityStatsEntity {
     public void setStatDate(LocalDate statDate) { this.statDate = statDate; }
     public Integer getViews() { return views; }
     public void setViews(Integer views) { this.views = views; }
+    public Integer getUniqueVisitors() { return uniqueVisitors; }
+    public void setUniqueVisitors(Integer uniqueVisitors) { this.uniqueVisitors = uniqueVisitors; }
     public Integer getShares() { return shares; }
     public void setShares(Integer shares) { this.shares = shares; }
     public Integer getNewRegistrations() { return newRegistrations; }

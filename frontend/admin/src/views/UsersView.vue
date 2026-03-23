@@ -32,9 +32,7 @@
             <input class="mos-input !py-1 !px-2 !text-xs w-full md:w-56" v-model="staffQuery" placeholder="搜索姓名/邮箱" />
             <select class="mos-input !py-1 !px-2 !text-xs" v-model="roleFilter">
               <option value="">全部角色</option>
-              <option value="admin">管理员</option>
-              <option value="operator">运营</option>
-              <option value="viewer">只读</option>
+              <option v-for="role in roleOptions" :key="role.value" :value="role.value">{{ role.label }}</option>
             </select>
             <select class="mos-input !py-1 !px-2 !text-xs" v-model="statusFilter">
               <option value="">全部状态</option>
@@ -44,8 +42,12 @@
             <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="selectAllStaff">
               {{ allStaffSelected ? '取消全选' : '全选' }}
             </button>
-            <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="batchEnable">批量启用</button>
-            <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="batchDisable">批量禁用</button>
+            <PermissionButton permission="user.index.unfreeze.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchEnable">
+              批量启用
+            </PermissionButton>
+            <PermissionButton permission="user.index.freeze.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchDisable">
+              批量禁用
+            </PermissionButton>
           </div>
           <div v-else class="flex flex-wrap items-center gap-3">
             <label class="text-xs text-mosquito-ink/70">活动</label>
@@ -65,6 +67,9 @@
         </div>
       </template>
       <template #actions>
+        <PermissionButton permission="user.index.export.ALL" variant="secondary" :hide-when-no-permission="true" @click="handleExportUsers">
+          导出用户
+        </PermissionButton>
         <RouterLink v-if="tab === 'staff'" to="/users/invite" class="mos-btn mos-btn-accent">邀请用户</RouterLink>
       </template>
       <template #default>
@@ -93,9 +98,24 @@
               <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click.stop="requestRole(user)">
                 申请变更
               </button>
-              <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click.stop="toggleUser(user)">
-                {{ user.status === '冻结' ? '启用' : '禁用' }}
-              </button>
+              <PermissionButton
+                v-if="user.status === '冻结'"
+                permission="user.index.unfreeze.ALL"
+                variant="secondary"
+                :hide-when-no-permission="true"
+                @click.stop="toggleUser(user)"
+              >
+                启用
+              </PermissionButton>
+              <PermissionButton
+                v-else
+                permission="user.index.freeze.ALL"
+                variant="secondary"
+                :hide-when-no-permission="true"
+                @click.stop="toggleUser(user)"
+              >
+                禁用
+              </PermissionButton>
             </div>
           </div>
         </div>
@@ -136,7 +156,17 @@ import { useUserStore } from '../stores/users'
 import { useActivityStore } from '../stores/activities'
 import { useAuthStore } from '../stores/auth'
 import ListSection from '../components/ListSection.vue'
+import PermissionButton from '../components/PermissionButton.vue'
 import { RoleLabels, type AdminRole } from '../auth/roles'
+
+// 15角色体系选项
+const roleOptions = computed(() => {
+  const roles: { value: string; label: string }[] = []
+  for (const [key, label] of Object.entries(RoleLabels)) {
+    roles.push({ value: key, label })
+  }
+  return roles
+})
 
 type UserItem = {
   id: string
@@ -144,6 +174,7 @@ type UserItem = {
   email: string
   role: string
   status: string
+  managerName?: string
 }
 
 type ActivityUser = {
@@ -152,7 +183,9 @@ type ActivityUser = {
   status: string
 }
 
-const users = ref<UserItem[]>([])
+import type { UserAccount } from '../stores/users'
+
+const users = ref<UserAccount[]>([])
 const service = useDataService()
 const auditStore = useAuditStore()
 const userStore = useUserStore()
@@ -170,24 +203,59 @@ const activityQuery = ref('')
 const activityStatusFilter = ref('')
 const staffPage = ref(0)
 const staffPageSize = 6
+const staffTotal = ref(0)
 const activityPage = ref(0)
 const activityPageSize = 6
 
 onMounted(async () => {
-  const [userList, invites, requests] = await Promise.all([
-    service.getUsers(),
+  await loadStaffUsers()
+  const [invites, requests] = await Promise.all([
     service.getInvites(),
     service.getRoleRequests()
   ])
-  users.value = userList
-  userStore.init(userList, invites, requests)
+  userStore.init(users.value, invites, requests)
   activities.value = activityStore.items.map((item) => ({ id: item.id, name: item.name }))
   selectedActivityId.value = activities.value[0]?.id ?? 0
 })
 
-const toggleUser = (user: UserItem) => {
-  user.status = user.status === '冻结' ? '正常' : '冻结'
-  auditStore.addLog(user.status === '冻结' ? '禁用用户' : '启用用户', user.name)
+// 加载员工用户（后端分页）
+const loadStaffUsers = async () => {
+  try {
+    const result = await service.getUsersPage({
+      page: staffPage.value,
+      size: staffPageSize,
+      keyword: staffQuery.value || undefined,
+      status: statusFilter.value || undefined,
+      role: roleFilter.value || undefined
+    })
+    // 处理分页响应
+    const pageResult = result as { items?: any[]; total?: number }
+    if (pageResult && typeof pageResult === 'object' && 'items' in pageResult && Array.isArray(pageResult.items)) {
+      users.value = pageResult.items
+      staffTotal.value = typeof pageResult.total === 'number' ? pageResult.total : pageResult.items.length
+    } else if (Array.isArray(result)) {
+      users.value = result
+      staffTotal.value = result.length
+    } else {
+      users.value = []
+      staffTotal.value = 0
+    }
+  } catch (error) {
+    console.error('Failed to load staff users:', error)
+    users.value = []
+    staffTotal.value = 0
+  }
+}
+
+const toggleUser = async (user: UserItem) => {
+  const isFreezing = user.status !== '冻结'
+  try {
+    await userStore.toggleUserStatus(user.id)
+    auditStore.addLog(isFreezing ? '冻结用户' : '解冻用户', user.name)
+  } catch (error) {
+    console.error('用户状态变更失败:', error)
+    alert('操作失败: ' + (error as Error).message)
+  }
 }
 
 const requestRole = (user: UserItem) => {
@@ -244,16 +312,26 @@ const filteredUsers = computed(() => {
   })
 })
 
+// 监听筛选条件变化，重置页码并重新加载
 watch([staffQuery, roleFilter, statusFilter], () => {
-  staffPage.value = 0
+  // 如果当前页不是第一页，先回到第一页（这会自动触发loadStaffUsers）
+  if (staffPage.value !== 0) {
+    staffPage.value = 0
+  } else {
+    // 如果已经在第一页，直接重新加载
+    loadStaffUsers()
+  }
 })
 
-const staffTotalPages = computed(() => Math.max(1, Math.ceil(filteredUsers.value.length / staffPageSize)))
-
-const pagedUsers = computed(() => {
-  const start = staffPage.value * staffPageSize
-  return filteredUsers.value.slice(start, start + staffPageSize)
+// 监听页码变化，重新加载数据
+watch(staffPage, () => {
+  loadStaffUsers()
 })
+
+const staffTotalPages = computed(() => Math.max(1, Math.ceil(staffTotal.value / staffPageSize)))
+
+// 后端已返回当前页数据，直接使用
+const pagedUsers = computed(() => users.value)
 
 const allStaffSelected = computed(() => {
   return filteredUsers.value.length > 0 && filteredUsers.value.every((user) => selectedStaffIds.value.includes(user.id))
@@ -275,22 +353,85 @@ const selectAllStaff = () => {
   }
 }
 
-const batchEnable = () => {
-  selectedStaffIds.value.forEach((id) => {
-    const user = users.value.find((item) => item.id === id)
-    if (user && user.status === '冻结') {
-      toggleUser(user)
+const batchEnable = async () => {
+  const frozenUsers = users.value.filter(
+    (user) => selectedStaffIds.value.includes(user.id) && user.status === '冻结'
+  )
+  for (const user of frozenUsers) {
+    try {
+      await userStore.toggleUserStatus(user.id)
+      auditStore.addLog('批量解冻用户', user.name)
+    } catch (error) {
+      console.error(`解冻用户 ${user.name} 失败:`, error)
     }
-  })
+  }
 }
 
-const batchDisable = () => {
-  selectedStaffIds.value.forEach((id) => {
-    const user = users.value.find((item) => item.id === id)
-    if (user && user.status === '正常') {
-      toggleUser(user)
+const batchDisable = async () => {
+  const activeUsers = users.value.filter(
+    (user) => selectedStaffIds.value.includes(user.id) && user.status === '正常'
+  )
+  for (const user of activeUsers) {
+    try {
+      await userStore.toggleUserStatus(user.id)
+      auditStore.addLog('批量冻结用户', user.name)
+    } catch (error) {
+      console.error(`冻结用户 ${user.name} 失败:`, error)
     }
-  })
+  }
+}
+
+// 敏感用户导出处理
+const handleExportUsers = async () => {
+  const apiService = service as any
+  try {
+    // 先检查是否有已批准的敏感导出审批
+    const hasApproval = await apiService.hasApprovedSensitiveExport()
+
+    if (hasApproval) {
+      // 有审批，直接导出
+      const blob = await apiService.exportUsersWithSensitive()
+      downloadBlob(blob, 'users_export.csv')
+      auditStore.addLog('导出用户', '敏感数据导出')
+    } else {
+      // 无审批，弹窗询问是否提交审批申请
+      const reason = prompt('导出敏感数据需要审批，请输入导出原因：')
+      if (reason) {
+        await apiService.submitSensitiveExportApproval(reason)
+        alert('审批申请已提交，请等待审批通过后再导出')
+        auditStore.addLog('提交导出审批', reason)
+      }
+    }
+  } catch (error: any) {
+    if (error.message === 'NEED_APPROVAL') {
+      const reason = prompt('导出敏感数据需要审批，请输入导出原因：')
+      if (reason) {
+        try {
+          await apiService.submitSensitiveExportApproval(reason)
+          alert('审批申请已提交，请等待审批通过后再导出')
+          auditStore.addLog('提交导出审批', reason)
+        } catch (submitError) {
+          console.error('提交审批失败:', submitError)
+          alert('提交审批失败: ' + (submitError as Error).message)
+        }
+      }
+    } else {
+      console.error('导出失败:', error)
+      alert('导出失败: ' + error.message)
+    }
+  }
+}
+
+// 下载blob为文件
+const downloadBlob = (blob: Blob, filename: string) => {
+  const url = window.URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  window.URL.revokeObjectURL(url)
 }
 
 const filteredActivityUsers = computed(() => {

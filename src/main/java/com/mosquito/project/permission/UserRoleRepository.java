@@ -19,10 +19,21 @@ public interface UserRoleRepository extends JpaRepository<SysUserRole, Long> {
     List<SysUserRole> findByUserId(Long userId);
 
     /**
+     * 根据角色ID查询所有用户角色关联
+     */
+    List<SysUserRole> findByRoleId(Long roleId);
+
+    /**
      * 根据用户ID查询所有角色代码（两步查询）
      */
     @Query("SELECT ur.roleId FROM SysUserRole ur WHERE ur.userId = :userId")
     List<Long> findRoleIdsByUserId(@Param("userId") Long userId);
+
+    /**
+     * 根据用户ID查询所有角色代码字符串列表
+     */
+    @Query("SELECT r.roleCode FROM SysUserRole ur JOIN SysRole r ON ur.roleId = r.id WHERE ur.userId = :userId")
+    List<String> findRolesByUserId(@Param("userId") Long userId);
 
     /**
      * 根据用户ID和角色ID查询

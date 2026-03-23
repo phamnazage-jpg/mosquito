@@ -27,6 +27,14 @@
           <Icons name="trophy" class="mos-nav-icon" />
           <span>排行</span>
         </RouterLink>
+        <RouterLink
+          to="/profile"
+          class="mos-nav-item"
+          :class="{ active: route.path === '/profile' }"
+        >
+          <Icons name="user" class="mos-nav-icon" />
+          <span>我的</span>
+        </RouterLink>
       </div>
     </nav>
   </div>

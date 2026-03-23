@@ -15,8 +15,12 @@
         <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="selectAll">
           {{ allSelected ? '取消全选' : '全选' }}
         </button>
-        <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="batchRead">批量标记已读</button>
-        <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="markAllRead">全部标记已读</button>
+        <PermissionButton permission="notification.index.manage.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchRead">
+          批量标记已读
+        </PermissionButton>
+        <PermissionButton permission="notification.index.manage.ALL" variant="secondary" :hide-when-no-permission="true" @click="markAllRead">
+          全部标记已读
+        </PermissionButton>
       </template>
       <template #default>
         <div class="space-y-3">
@@ -50,6 +54,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useDataService } from '../services'
 import { useAuditStore } from '../stores/audit'
 import ListSection from '../components/ListSection.vue'
+import PermissionButton from '../components/PermissionButton.vue'
 
 type NoticeItem = {
   id: string
@@ -60,6 +65,7 @@ type NoticeItem = {
 }
 
 const notifications = ref<NoticeItem[]>([])
+const totalCount = ref(0)
 const service = useDataService()
 const auditStore = useAuditStore()
 const query = ref('')
@@ -70,37 +76,79 @@ const pageSize = 8
 
 const formatDate = (value: string) => new Date(value).toLocaleString('zh-CN')
 
-onMounted(async () => {
-  notifications.value = await service.getNotifications()
-})
+// 加载通知列表 - 使用真实后端接口并透传筛选参数
+const loadNotifications = async () => {
+  try {
+    // 构建筛选参数 - 透传到后端
+    const filters: { type?: string; isRead?: boolean; keyword?: string } = {}
+    if (readFilter.value === 'read') {
+      filters.isRead = true
+    } else if (readFilter.value === 'unread') {
+      filters.isRead = false
+    }
+    // 搜索关键词透传到后端
+    if (query.value.trim()) {
+      filters.keyword = query.value.trim()
+    }
 
-const markAllRead = () => {
-  notifications.value = notifications.value.map((item) => ({
-    ...item,
-    read: true
-  }))
-  auditStore.addLog('标记通知已读', '通知中心')
+    const pageData = await service.getNotificationsPage(page.value, pageSize, filters)
+    notifications.value = pageData.items.map((item: any) => ({
+      id: String(item.id || item.notificationId),
+      title: item.title,
+      detail: item.content || item.message || '',
+      read: item.isRead ?? item.read ?? false,
+      createdAt: item.createdAt || item.createdTime
+    }))
+    totalCount.value = pageData.total
+  } catch (error) {
+    console.error('Failed to load notifications:', error)
+  }
 }
 
+onMounted(async () => {
+  await loadNotifications()
+})
+
+// 全部标记已读 - 调用后端接口
+const markAllRead = async () => {
+  try {
+    await service.markAllNotificationsRead()
+    await loadNotifications()
+    auditStore.addLog('标记通知已读', '通知中心')
+  } catch (error) {
+    console.error('Failed to mark all read:', error)
+  }
+}
+
+// 搜索筛选（保留前端本地筛选以提高响应速度）
 const filteredNotifications = computed(() => {
   return notifications.value.filter((item) => {
-    const matchesQuery = item.title.includes(query.value.trim())
-    const matchesRead = readFilter.value
-      ? (readFilter.value === 'read' ? item.read : !item.read)
-      : true
-    return matchesQuery && matchesRead
+    const matchesQuery = query.value.trim() === '' || item.title.includes(query.value.trim())
+    // 读取状态筛选已由后端处理，这里只做搜索筛选
+    return matchesQuery
   })
 })
 
-const totalPages = computed(() => Math.max(1, Math.ceil(filteredNotifications.value.length / pageSize)))
+// 使用后端返回的 total 计算总页数
+const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / pageSize)))
 
-const pagedNotifications = computed(() => {
-  const start = page.value * pageSize
-  return filteredNotifications.value.slice(start, start + pageSize)
+// 后端已返回当前页数据，直接使用
+const pagedNotifications = computed(() => notifications.value)
+
+// 监听分页变化，重新加载数据
+watch(page, () => {
+  loadNotifications()
 })
 
-watch([query, readFilter], () => {
-  page.value = 0
+// 监听筛选条件变化，重置页码并重新加载数据
+watch([query, readFilter], (newVals, oldVals) => {
+  // 如果当前页不是第一页，先回到第一页（这会自动触发loadNotifications）
+  if (page.value !== 0) {
+    page.value = 0
+  } else {
+    // 如果已经在第一页，直接重新加载
+    loadNotifications()
+  }
 })
 
 const allSelected = computed(() => {
@@ -126,13 +174,20 @@ const selectAll = () => {
   }
 }
 
-const batchRead = () => {
-  filteredNotifications.value
-    .filter((item) => selectedIds.value.includes(item.id))
-    .forEach((item) => {
-      item.read = true
-    })
-  auditStore.addLog('批量标记通知已读', '通知中心')
-  selectedIds.value = []
+// 批量标记已读 - 调用后端接口
+const batchRead = async () => {
+  const idsToMark = selectedIds.value
+    .map(id => parseInt(id))
+    .filter(id => !isNaN(id))
+  if (idsToMark.length === 0) return
+
+  try {
+    await service.batchMarkNotificationsRead(idsToMark)
+    await loadNotifications()
+    auditStore.addLog('批量标记通知已读', '通知中心')
+    selectedIds.value = []
+  } catch (error) {
+    console.error('Failed to batch read:', error)
+  }
 }
 </script>

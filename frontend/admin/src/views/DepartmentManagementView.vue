@@ -5,9 +5,9 @@
         <h1 class="mos-title text-2xl font-semibold">部门管理</h1>
         <p class="mos-muted text-sm">管理系统部门组织架构。</p>
       </div>
-      <button class="mos-btn mos-btn-accent" @click="openCreateDialog(0 as number)">
+      <PermissionButton permission="department.index.manage.ALL" @click="openCreateDialog(0 as number)">
         新建部门
-      </button>
+      </PermissionButton>
     </header>
 
     <!-- 部门树形列表 -->
@@ -31,15 +31,15 @@
                 <span class="text-xs text-mosquito-ink/50">{{ dept.deptCode }}</span>
               </div>
               <div class="flex gap-2">
-                <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="openCreateDialog(dept.id || 0)">
+                <PermissionButton permission="department.index.manage.ALL" variant="secondary" class="!py-1 !px-2 !text-xs" @click="openCreateDialog(dept.id || 0)">
                   添加子部门
-                </button>
-                <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="openEditDialog(dept)">
+                </PermissionButton>
+                <PermissionButton permission="department.index.manage.ALL" variant="secondary" class="!py-1 !px-2 !text-xs" @click="openEditDialog(dept)">
                   编辑
-                </button>
-                <button class="mos-btn mos-btn-danger !py-1 !px-2 !text-xs" @click="handleDelete(dept)">
+                </PermissionButton>
+                <PermissionButton permission="department.index.manage.ALL" variant="danger" class="!py-1 !px-2 !text-xs" @click="handleDelete(dept)">
                   删除
-                </button>
+                </PermissionButton>
               </div>
             </div>
             <!-- 子部门 -->
@@ -54,8 +54,8 @@
                   <span class="text-xs text-mosquito-ink/50">{{ child.deptCode }}</span>
                 </div>
                 <div class="flex gap-2">
-                  <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="openEditDialog(child)">编辑</button>
-                  <button class="mos-btn mos-btn-danger !py-1 !px-2 !text-xs" @click="handleDelete(child)">删除</button>
+                  <PermissionButton permission="department.index.manage.ALL" variant="secondary" class="!py-1 !px-2 !text-xs" @click="openEditDialog(child)">编辑</PermissionButton>
+                  <PermissionButton permission="department.index.manage.ALL" variant="danger" class="!py-1 !px-2 !text-xs" @click="handleDelete(child)">删除</PermissionButton>
                 </div>
               </div>
             </div>
@@ -104,6 +104,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { type Department } from '../services/department'
 import departmentService from '../services/department'
+import PermissionButton from '../components/PermissionButton.vue'
 
 interface DepartmentWithChildren extends Department {
   children?: DepartmentWithChildren[]

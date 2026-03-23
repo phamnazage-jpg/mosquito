@@ -4,8 +4,10 @@ import com.mosquito.project.dto.ShareMetricsResponse;
 import com.mosquito.project.dto.ShareTrackingResponse;
 import com.mosquito.project.persistence.entity.ActivityEntity;
 import com.mosquito.project.persistence.entity.LinkClickEntity;
+import com.mosquito.project.persistence.entity.ShortLinkEntity;
 import com.mosquito.project.persistence.repository.ActivityRepository;
 import com.mosquito.project.persistence.repository.LinkClickRepository;
+import com.mosquito.project.persistence.repository.ShortLinkRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,9 @@ class ShareTrackingServiceTest {
     @Mock
     private ShareConfigService shareConfigService;
 
+    @Mock
+    private ShortLinkRepository shortLinkRepository;
+
     @InjectMocks
     private ShareTrackingService shareTrackingService;
 
@@ -46,12 +51,21 @@ class ShareTrackingServiceTest {
     private final String IP = "192.168.1.1";
     private final String USER_AGENT = "Mozilla/5.0 (Test Browser)";
     private final String REFERER = "https://google.com";
+    private final String TRACKING_ID = UUID.randomUUID().toString();
 
     @BeforeEach
     void setUp() {
         lenient().when(linkClickRepository.save(any(LinkClickEntity.class))).thenAnswer(invocation -> {
             LinkClickEntity entity = invocation.getArgument(0);
             entity.setId(1L);
+            entity.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+            return entity;
+        });
+        lenient().when(shortLinkRepository.save(any(ShortLinkEntity.class))).thenAnswer(invocation -> {
+            ShortLinkEntity entity = invocation.getArgument(0);
+            if (entity.getId() == null) {
+                entity.setId(1L);
+            }
             entity.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
             return entity;
         });
@@ -91,6 +105,14 @@ class ShareTrackingServiceTest {
     @Test
     @DisplayName("记录点击 - 基本功能")
     void shouldRecordClick_Basic() {
+        // Given - mock ShortLinkRepository返回trackingId
+        ShortLinkEntity shortLink = new ShortLinkEntity();
+        shortLink.setCode(SHORT_CODE);
+        shortLink.setTrackingId(TRACKING_ID);
+        shortLink.setActivityId(ACTIVITY_ID);
+        shortLink.setInviterUserId(INVITER_ID);
+        lenient().when(shortLinkRepository.findByCode(SHORT_CODE)).thenReturn(Optional.of(shortLink));
+
         // When
         shareTrackingService.recordClick(SHORT_CODE, IP, USER_AGENT, REFERER, null);
 
@@ -108,6 +130,14 @@ class ShareTrackingServiceTest {
     @Test
     @DisplayName("记录点击 - 带参数")
     void shouldRecordClick_WithParams() {
+        // Given - mock ShortLinkRepository
+        ShortLinkEntity shortLink = new ShortLinkEntity();
+        shortLink.setCode(SHORT_CODE);
+        shortLink.setTrackingId(TRACKING_ID);
+        shortLink.setActivityId(ACTIVITY_ID);
+        shortLink.setInviterUserId(INVITER_ID);
+        lenient().when(shortLinkRepository.findByCode(SHORT_CODE)).thenReturn(Optional.of(shortLink));
+
         Map<String, String> params = Map.of("source", "wechat", "campaign", "summer");
 
         // When
@@ -123,7 +153,11 @@ class ShareTrackingServiceTest {
     @Test
     @DisplayName("记录点击 - 异常处理")
     void shouldHandleException_WhenRecordClick() {
-        // Given
+        // Given - mock ShortLinkRepository
+        ShortLinkEntity shortLink = new ShortLinkEntity();
+        shortLink.setCode(SHORT_CODE);
+        shortLink.setTrackingId(TRACKING_ID);
+        lenient().when(shortLinkRepository.findByCode(SHORT_CODE)).thenReturn(Optional.of(shortLink));
         doThrow(new RuntimeException("Database error")).when(linkClickRepository).save(any(LinkClickEntity.class));
 
         // When & Then - 应该不抛出异常
@@ -406,6 +440,12 @@ class ShareTrackingServiceTest {
     @Test
     @DisplayName("记录点击 - 处理null params不抛异常")
     void shouldHandleNullParams_WhenRecordClick() {
+        // Given - mock ShortLinkRepository
+        ShortLinkEntity shortLink = new ShortLinkEntity();
+        shortLink.setCode(SHORT_CODE);
+        shortLink.setTrackingId(TRACKING_ID);
+        lenient().when(shortLinkRepository.findByCode(SHORT_CODE)).thenReturn(Optional.of(shortLink));
+
         // When
         shareTrackingService.recordClick(SHORT_CODE, IP, USER_AGENT, REFERER, null);
 

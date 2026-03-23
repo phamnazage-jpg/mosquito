@@ -1,6 +1,11 @@
 package com.mosquito.project.service;
 
 import com.mosquito.project.dto.LoginResponse;
+import com.mosquito.project.permission.*;
+import com.mosquito.project.permission.entity.SysUserEntity;
+import com.mosquito.project.permission.entity.SysUserTokenEntity;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -9,73 +14,184 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
- * 认证服务 - 独立登录认证
+ * 认证服务 - 独立登录认证（数据库化版本）
  * 支持用户名密码登录和JWT Token生成
  */
 @Service
 public class AuthService {
 
-    // 用户存储 (模拟数据库，实际应从数据库读取)
-    private final Map<String, UserInfo> users = new ConcurrentHashMap<>();
-    // Token存储
-    private final Map<String, TokenInfo> tokens = new ConcurrentHashMap<>();
+    // 数据库化用户服务
+    private final SysUserService sysUserService;
+    private final PasswordEncoder passwordEncoder;
 
-    public AuthService() {
-        // 初始化默认用户
-        initDefaultUsers();
+    // 数据库仓库，用于获取真实角色和权限
+    private final RoleRepository roleRepository;
+    private final PermissionRepository permissionRepository;
+    private final UserRoleRepository userRoleRepository;
+    private final RolePermissionRepository rolePermissionRepository;
+    private final PermissionCodeResolver permissionCodeResolver;
+
+    @Autowired
+    public AuthService(SysUserService sysUserService,
+                      PasswordEncoder passwordEncoder,
+                      RoleRepository roleRepository,
+                      PermissionRepository permissionRepository,
+                      UserRoleRepository userRoleRepository,
+                      RolePermissionRepository rolePermissionRepository,
+                      PermissionCodeResolver permissionCodeResolver) {
+        this.sysUserService = sysUserService;
+        this.passwordEncoder = passwordEncoder;
+        this.roleRepository = roleRepository;
+        this.permissionRepository = permissionRepository;
+        this.userRoleRepository = userRoleRepository;
+        this.rolePermissionRepository = rolePermissionRepository;
+        this.permissionCodeResolver = permissionCodeResolver;
     }
 
-    private void initDefaultUsers() {
-        // 超级管理员
-        users.put("admin", new UserInfo(1L, "admin", "admin", "超级管理员",
-            Arrays.asList("super_admin"), Arrays.asList("*")));
-        // 运营经理
-        users.put("operator", new UserInfo(2L, "operator", "password", "运营经理",
-            Arrays.asList("operation_manager"), Arrays.asList("dashboard.*", "activity.*", "user.*")));
-        // 市场专员
-        users.put("marketing", new UserInfo(3L, "marketing", "password", "市场专员",
-            Arrays.asList("marketing_specialist"), Arrays.asList("dashboard.view", "activity.*")));
-        // 审计员
-        users.put("auditor", new UserInfo(4L, "auditor", "password", "审计员",
-            Arrays.asList("auditor"), Arrays.asList("audit.*", "system.config.view")));
+    /**
+     * 公开的无参构造函数 - 仅用于测试
+     */
+    public AuthService() {
+        this.sysUserService = null;
+        this.passwordEncoder = null;
+        this.roleRepository = null;
+        this.permissionRepository = null;
+        this.userRoleRepository = null;
+        this.rolePermissionRepository = null;
+        this.permissionCodeResolver = null;
     }
 
     /**
      * 用户登录
+     * 支持BCrypt和SHA-256两种密码验证方式：
+     * 1. 新建用户使用BCrypt（通过PasswordEncoder）
+     * 2. 旧用户使用SHA-256，验证成功后自动升级到BCrypt
      */
     public LoginResponse login(String username, String password) {
-        UserInfo user = users.get(username);
-        if (user == null) {
+        // 尝试从数据库获取用户
+        Optional<SysUserEntity> dbUserOpt = sysUserService.getUserByUsername(username);
+
+        Long userId;
+        String displayName;
+
+        if (dbUserOpt.isPresent()) {
+            // 数据库用户验证 - 支持BCrypt和SHA-256兼容
+            SysUserEntity dbUser = dbUserOpt.get();
+            String storedHash = dbUser.getPasswordHash();
+
+            boolean passwordValid = false;
+
+            // 判断存储的哈希类型
+            if (storedHash != null && storedHash.startsWith("$2")) {
+                // BCrypt格式 - 使用PasswordEncoder验证
+                passwordValid = passwordEncoder.matches(password, storedHash);
+            } else {
+                // SHA-256格式 - 兼容旧用户
+                String hashedPassword = hashPassword(password);
+                passwordValid = hashedPassword.equals(storedHash);
+
+                // SHA-256验证成功后，自动升级到BCrypt
+                if (passwordValid) {
+                    String newHash = passwordEncoder.encode(password);
+                    sysUserService.updatePasswordHash(dbUser.getId(), newHash);
+                }
+            }
+
+            if (!passwordValid) {
+                throw new IllegalArgumentException("用户名或密码错误");
+            }
+
+            ensureUserLoginAllowed(dbUser);
+            userId = dbUser.getId();
+            displayName = dbUser.getRealName() != null ? dbUser.getRealName() : dbUser.getUsername();
+        } else {
             throw new IllegalArgumentException("用户名或密码错误");
         }
 
-        String hashedPassword = hashPassword(password);
-        if (!hashedPassword.equals(user.passwordHash)) {
-            throw new IllegalArgumentException("用户名或密码错误");
-        }
+        // 从数据库获取用户的真实角色和权限
+        List<String> userRoles = getUserRolesFromDatabase(userId);
+        Set<String> userPermissions = getUserPermissionsFromDatabase(userId);
 
-        // 生成Token
-        String token = generateToken(user);
-        Instant expiresAt = Instant.now().plus(24, ChronoUnit.HOURS);
-
-        // 存储Token
-        tokens.put(token, new TokenInfo(user.id, expiresAt));
+        // 生成Token并持久化
+        SysUserTokenEntity tokenEntity = sysUserService.createToken(userId, null, null, 24);
+        String token = tokenEntity.getToken();
+        Instant expiresAt = tokenEntity.getExpiresAt().atZone(java.time.ZoneId.systemDefault()).toInstant();
 
         // 构建响应
         LoginResponse response = new LoginResponse();
         response.setToken(token);
         response.setTokenType("Bearer");
         response.setExpiresIn(86400L); // 24小时
-        response.setUserId(user.id);
-        response.setUsername(user.username);
-        response.setDisplayName(user.displayName);
-        response.setRoles(user.roles);
-        response.setPermissions(user.permissions);
+        response.setUserId(userId);
+        response.setUsername(username);
+        response.setDisplayName(displayName);
+        response.setRoles(userRoles);
+        response.setPermissions(new ArrayList<>(userPermissions));
 
         return response;
+    }
+
+    private void ensureUserLoginAllowed(SysUserEntity user) {
+        String status = user.getStatus() == null ? "ACTIVE" : user.getStatus();
+        if (!"ACTIVE".equalsIgnoreCase(status) || Boolean.TRUE.equals(user.getIsBlacklisted())) {
+            throw new IllegalArgumentException("账号已被冻结或拉黑，请联系管理员");
+        }
+    }
+
+    /**
+     * 从数据库获取用户角色
+     */
+    private List<String> getUserRolesFromDatabase(Long userId) {
+        if (roleRepository == null || userRoleRepository == null) {
+            return Collections.emptyList();
+        }
+        try {
+            List<Long> roleIds = userRoleRepository.findRoleIdsByUserId(userId);
+            if (roleIds == null || roleIds.isEmpty()) {
+                return Collections.emptyList();
+            }
+            return roleIds.stream()
+                    .map(roleId -> roleRepository.findById(roleId))
+                    .filter(Optional::isPresent)
+                    .map(Optional::get)
+                    .map(SysRole::getRoleCode)
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * 从数据库获取用户权限
+     */
+    private Set<String> getUserPermissionsFromDatabase(Long userId) {
+        if (roleRepository == null || userRoleRepository == null ||
+            rolePermissionRepository == null || permissionRepository == null) {
+            return Collections.emptySet();
+        }
+        try {
+            List<Long> roleIds = userRoleRepository.findRoleIdsByUserId(userId);
+            if (roleIds == null || roleIds.isEmpty()) {
+                return Collections.emptySet();
+            }
+
+            Set<String> permissions = new HashSet<>();
+            for (Long roleId : roleIds) {
+                List<Long> permissionIds = rolePermissionRepository.findPermissionIdsByRoleId(roleId);
+                if (permissionIds != null) {
+                    for (Long permId : permissionIds) {
+                        permissionRepository.findById(permId)
+                                .ifPresent(perm -> permissions.add(perm.getPermissionCode()));
+                    }
+                }
+            }
+            return permissions;
+        } catch (Exception e) {
+            return Collections.emptySet();
+        }
     }
 
     /**
@@ -91,18 +207,14 @@ public class AuthService {
             token = token.substring(7);
         }
 
-        TokenInfo info = tokens.get(token);
-        if (info == null) {
+        // 从数据库验证Token
+        Optional<SysUserTokenEntity> tokenOpt = sysUserService.verifyToken(token);
+        if (tokenOpt.isEmpty()) {
             return null;
         }
 
-        // 检查是否过期
-        if (info.expiresAt.isBefore(Instant.now())) {
-            tokens.remove(token);
-            return null;
-        }
-
-        return info;
+        SysUserTokenEntity tokenEntity = tokenOpt.get();
+        return new TokenInfo(tokenEntity.getUserId(), tokenEntity.getExpiresAt().atZone(java.time.ZoneId.systemDefault()).toInstant());
     }
 
     /**
@@ -112,35 +224,42 @@ public class AuthService {
         if (token != null && token.startsWith("Bearer ")) {
             token = token.substring(7);
         }
-        tokens.remove(token);
+        sysUserService.deleteToken(token);
     }
 
     /**
      * 获取用户信息
      */
     public UserInfo getUserById(Long userId) {
-        for (UserInfo user : users.values()) {
-            if (user.id.equals(userId)) {
-                return user;
-            }
+        // 优先从数据库获取
+        Optional<SysUserEntity> dbUser = sysUserService.getUserById(userId);
+        if (dbUser.isPresent()) {
+            SysUserEntity user = dbUser.get();
+            List<String> roles = getUserRolesFromDatabase(userId);
+            List<String> perms = new ArrayList<>(getUserPermissionsFromDatabase(userId));
+            return new UserInfo(user.getId(), user.getUsername(), null,
+                    user.getRealName() != null ? user.getRealName() : user.getUsername(),
+                    user.getDepartmentId(), roles, perms);
         }
         return null;
-    }
-
-    private String generateToken(UserInfo user) {
-        String data = user.id + ":" + user.username + ":" + Instant.now().toEpochMilli();
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(
-            data.getBytes(StandardCharsets.UTF_8));
     }
 
     private String hashPassword(String password) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(password.getBytes(StandardCharsets.UTF_8));
-            return Base64.getEncoder().encodeToString(hash);
+            return bytesToHex(hash);
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException("密码加密失败", e);
         }
+    }
+
+    private static String bytesToHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder();
+        for (byte b : bytes) {
+            sb.append(String.format("%02x", b));
+        }
+        return sb.toString();
     }
 
     /**
@@ -151,15 +270,17 @@ public class AuthService {
         public String username;
         public String passwordHash;
         public String displayName;
+        public Long departmentId;
         public List<String> roles;
         public List<String> permissions;
 
         public UserInfo(Long id, String username, String passwordHash, String displayName,
-                       List<String> roles, List<String> permissions) {
+                       Long departmentId, List<String> roles, List<String> permissions) {
             this.id = id;
             this.username = username;
             this.passwordHash = passwordHash;
             this.displayName = displayName;
+            this.departmentId = departmentId;
             this.roles = roles;
             this.permissions = permissions;
         }

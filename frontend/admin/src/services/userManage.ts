@@ -2,9 +2,12 @@
  * 用户管理服务
  */
 
+import { authFetch, baseUrl } from './authHelper'
+
 export interface User {
   id: number
   username: string
+  realName?: string
   email?: string
   phone?: string
   nickname?: string
@@ -37,22 +40,22 @@ export interface UserListQuery {
 }
 
 class UserService {
-  private baseUrl = '/api'
+  private baseUrl = baseUrl || '/api/v1'
 
   /**
-   * 获取用户列表
+   * 获取用户列表（分页）
    */
-  async getUsers(params?: UserListQuery): Promise<User[]> {
+  async getUsers(params?: UserListQuery): Promise<{ items: User[]; total: number; page: number; size: number }> {
     const searchParams = new URLSearchParams()
     if (params?.page) searchParams.set('page', String(params.page))
     if (params?.size) searchParams.set('size', String(params.size))
     if (params?.keyword) searchParams.set('keyword', params.keyword)
     if (params?.status) searchParams.set('status', params.status)
 
-    const response = await fetch(`${this.baseUrl}/users?${searchParams}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/users?${searchParams}`, {
+      credentials: undefined
     })
-    const result = await response.json() as ApiResponse<User[]>
+    const result = await response.json() as ApiResponse<{ items: User[]; total: number; page: number; size: number }>
     if (result.code !== 200) {
       throw new Error(result.message || '获取用户列表失败')
     }
@@ -60,11 +63,49 @@ class UserService {
   }
 
   /**
+   * 获取用户角色列表
+   */
+  async getUserRoles(userId: number): Promise<string[]> {
+    const response = await authFetch(`${this.baseUrl}/users/${userId}/roles`, {
+      credentials: undefined
+    })
+    const result = await response.json() as ApiResponse<string[]>
+    if (result.code !== 200) {
+      // 如果返回的是List，直接返回
+      if (Array.isArray(result.data)) {
+        return result.data
+      }
+      throw new Error(result.message || '获取用户角色失败')
+    }
+    return result.data
+  }
+
+  /**
+   * 分配角色给用户
+   */
+  async assignRoles(userId: number, roleIds: number[], reason?: string, emergency?: boolean): Promise<void> {
+    const body: any = { roleIds }
+    if (reason) body.reason = reason
+    if (emergency) body.emergency = emergency
+
+    const response = await authFetch(`${this.baseUrl}/users/${userId}/roles`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: undefined,
+      body: JSON.stringify(body)
+    })
+    const result = await response.json() as ApiResponse<void>
+    if (result.code !== 200) {
+      throw new Error(result.message || '分配角色失败')
+    }
+  }
+
+  /**
    * 获取单个用户详情
    */
   async getUserById(id: number): Promise<User | null> {
-    const response = await fetch(`${this.baseUrl}/users/${id}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/users/${id}`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<User>
     if (result.code !== 200) {
@@ -77,10 +118,10 @@ class UserService {
    * 创建用户
    */
   async createUser(data: Partial<User>): Promise<number> {
-    const response = await fetch(`${this.baseUrl}/users`, {
+    const response = await authFetch(`${this.baseUrl}/users`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+      credentials: undefined,
       body: JSON.stringify(data)
     })
     const result = await response.json() as ApiResponse<number>
@@ -94,10 +135,10 @@ class UserService {
    * 更新用户
    */
   async updateUser(id: number, data: Partial<User>): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/users/${id}`, {
+    const response = await authFetch(`${this.baseUrl}/users/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+      credentials: undefined,
       body: JSON.stringify(data)
     })
     const result = await response.json() as ApiResponse<void>
@@ -110,9 +151,9 @@ class UserService {
    * 删除用户
    */
   async deleteUser(id: number): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/users/${id}`, {
+    const response = await authFetch(`${this.baseUrl}/users/${id}`, {
       method: 'DELETE',
-      credentials: 'include'
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<void>
     if (result.code !== 200) {
@@ -124,9 +165,9 @@ class UserService {
    * 冻结用户
    */
   async freezeUser(id: number): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/users/${id}/freeze`, {
+    const response = await authFetch(`${this.baseUrl}/users/${id}/freeze`, {
       method: 'POST',
-      credentials: 'include'
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<void>
     if (result.code !== 200) {
@@ -138,9 +179,9 @@ class UserService {
    * 解冻用户
    */
   async unfreezeUser(id: number): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/users/${id}/unfreeze`, {
+    const response = await authFetch(`${this.baseUrl}/users/${id}/unfreeze`, {
       method: 'POST',
-      credentials: 'include'
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<void>
     if (result.code !== 200) {
@@ -149,29 +190,13 @@ class UserService {
   }
 
   /**
-   * 分配角色
-   */
-  async assignRoles(userId: number, roleIds: number[]): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/users/${userId}/roles`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ roleIds })
-    })
-    const result = await response.json() as ApiResponse<void>
-    if (result.code !== 200) {
-      throw new Error(result.message || '分配角色失败')
-    }
-  }
-
-  /**
    * 实名认证
    */
   async verifyRealName(userId: number, realNameInfo: any): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/users/${userId}/verify`, {
+    const response = await authFetch(`${this.baseUrl}/users/${userId}/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+      credentials: undefined,
       body: JSON.stringify(realNameInfo)
     })
     const result = await response.json() as ApiResponse<void>
@@ -188,8 +213,8 @@ class UserService {
     if (params?.keyword) searchParams.set('keyword', params.keyword)
     if (params?.status) searchParams.set('status', params.status)
 
-    const response = await fetch(`${this.baseUrl}/users/export?${searchParams}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/users/export?${searchParams}`, {
+      credentials: undefined
     })
     if (!response.ok) {
       throw new Error('导出用户失败')

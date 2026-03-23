@@ -42,6 +42,15 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
     }
 
+    @ExceptionHandler(InvalidApiKeyException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidApiKeyException(InvalidApiKeyException ex, WebRequest request) {
+        Map<String, Object> details = new HashMap<>();
+        details.put("path", extractPath(request));
+
+        ApiResponse<Void> response = buildError(HttpStatus.UNAUTHORIZED, ex.getMessage(), "INVALID_API_KEY", details);
+        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+    }
+
     @ExceptionHandler(ValidationException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidationException(ValidationException ex, WebRequest request) {
         Map<String, Object> details = new HashMap<>();

@@ -12,7 +12,9 @@
         <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="selectAll">
           {{ allSelected ? '取消全选' : '全选' }}
         </button>
-        <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="batchExport">批量导出</button>
+        <PermissionButton permission="audit.index.export.ALL" variant="secondary" class="!py-1 !px-2 !text-xs" @click="batchExport">
+          批量导出
+        </PermissionButton>
       </template>
       <template #default>
         <div class="space-y-3">
@@ -58,6 +60,7 @@ import { useAuditStore } from '../stores/audit'
 import ListSection from '../components/ListSection.vue'
 import ExportFieldPanel, { type ExportField } from '../components/ExportFieldPanel.vue'
 import { useExportFields } from '../composables/useExportFields'
+import PermissionButton from '../components/PermissionButton.vue'
 
 type AuditLog = {
   id: string
@@ -68,6 +71,7 @@ type AuditLog = {
 }
 
 const logs = ref<AuditLog[]>([])
+const totalCount = ref(0)
 const service = useDataService()
 const auditStore = useAuditStore()
 const query = ref('')
@@ -79,10 +83,29 @@ const pageSize = 8
 
 const formatDate = (value: string) => new Date(value).toLocaleString('zh-CN')
 
+// 加载审计日志 - 使用真实后端接口并透传筛选参数
+const loadAuditLogs = async () => {
+  try {
+    const pageData = await service.getAuditLogsPage(page.value, pageSize, {
+      keyword: query.value.trim() || undefined,
+      startDate: startDate.value || undefined,
+      endDate: endDate.value || undefined
+    })
+    logs.value = pageData.items.map((item: any) => ({
+      id: String(item.id || item.logId),
+      actor: item.operator || item.userName || item.username || '未知',
+      action: item.operation || item.action || '未知操作',
+      resource: item.resource || item.target || '',
+      createdAt: item.createdAt || item.operationTime
+    }))
+    totalCount.value = pageData.total
+  } catch (error) {
+    console.error('Failed to load audit logs:', error)
+  }
+}
+
 onMounted(async () => {
-  const initial = await service.getAuditLogs()
-  auditStore.init(initial)
-  logs.value = auditStore.items
+  await loadAuditLogs()
 })
 
 const exportFields: ExportField[] = [
@@ -96,21 +119,42 @@ const { selected: exportSelected, setSelected: setExportSelected } = useExportFi
   exportFields.map((field) => field.key)
 )
 
-const exportLogs = () => {
-  const headers = exportFields
-    .filter((field) => exportSelected.value.includes(field.key))
-    .map((field) => field.label)
-  const rows = logs.value.map((item) =>
-    exportFields
+// 导出审计日志 - 使用后端导出接口
+const exportLogs = async () => {
+  try {
+    const blob = await service.exportAuditLogs(
+      query.value.trim() || undefined,
+      undefined,
+      undefined
+    )
+    if (blob) {
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+    }
+  } catch (error) {
+    console.error('Failed to export audit logs:', error)
+    // 降级到本地导出
+    const headers = exportFields
       .filter((field) => exportSelected.value.includes(field.key))
-      .map((field) => {
-        if (field.key === 'actor') return item.actor
-        if (field.key === 'action') return item.action
-        if (field.key === 'resource') return item.resource
-        return formatDate(item.createdAt)
-      })
-  )
-  downloadCsv('audit-logs-demo.csv', headers, rows)
+      .map((field) => field.label)
+    const rows = logs.value.map((item) =>
+      exportFields
+        .filter((field) => exportSelected.value.includes(field.key))
+        .map((field) => {
+          if (field.key === 'actor') return item.actor
+          if (field.key === 'action') return item.action
+          if (field.key === 'resource') return item.resource
+          return formatDate(item.createdAt)
+        })
+    )
+    downloadCsv('audit-logs-demo.csv', headers, rows)
+  }
 }
 
 const filteredLogs = computed(() => {
@@ -123,15 +167,25 @@ const filteredLogs = computed(() => {
   })
 })
 
-const totalPages = computed(() => Math.max(1, Math.ceil(filteredLogs.value.length / pageSize)))
+const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / pageSize)))
 
-const pagedLogs = computed(() => {
-  const start = page.value * pageSize
-  return filteredLogs.value.slice(start, start + pageSize)
+// 后端已返回当前页数据，直接使用
+const pagedLogs = computed(() => logs.value)
+
+// 监听分页变化，重新加载数据
+watch(page, () => {
+  loadAuditLogs()
 })
 
+// 监听筛选条件变化，重置页码并重新加载数据
 watch([query, startDate, endDate], () => {
-  page.value = 0
+  // 如果当前页不是第一页，先回到第一页（这会自动触发loadAuditLogs）
+  if (page.value !== 0) {
+    page.value = 0
+  } else {
+    // 如果已经在第一页，直接重新加载
+    loadAuditLogs()
+  }
 })
 
 const allSelected = computed(() => {

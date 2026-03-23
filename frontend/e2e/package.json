@@ -1,0 +1,9 @@
+{
+  "name": "@mosquito/e2e",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@playwright/test": "^1.48.0",
+    "axios": "^1.13.6"
+  }
+}

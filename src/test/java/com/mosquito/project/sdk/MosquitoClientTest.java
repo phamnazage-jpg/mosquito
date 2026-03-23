@@ -101,9 +101,9 @@ class MosquitoClientTest {
         httpClient.register("GET", "/api/v1/activities/1/leaderboard", 200, objectMapper.writeValueAsString(ApiResponse.success(List.of(entry))));
         httpClient.register("GET", "/api/v1/activities/1/leaderboard/export", 200, "csv-data");
         httpClient.register("GET", "/api/v1/me/rewards", 200, objectMapper.writeValueAsString(ApiResponse.success(List.of(reward))));
-        httpClient.register("POST", "/api/v1/api-keys", 200, objectMapper.writeValueAsString(ApiResponse.success(createApiKeyResponse)));
-        httpClient.register("GET", "/api/v1/api-keys/1/reveal", 200, objectMapper.writeValueAsString(ApiResponse.success(revealApiKeyResponse)));
-        httpClient.register("DELETE", "/api/v1/api-keys/1", 204, "");
+        httpClient.register("POST", "/api/v1/keys", 200, objectMapper.writeValueAsString(ApiResponse.success(createApiKeyResponse)));
+        httpClient.register("GET", "/api/v1/keys/1/reveal", 200, objectMapper.writeValueAsString(ApiResponse.success(revealApiKeyResponse)));
+        httpClient.register("DELETE", "/api/v1/keys/1", 204, "");
         httpClient.register("GET", "/actuator/health", 200, "ok");
 
         MosquitoClient.Activity created = client.createActivity("Activity A", start, end);

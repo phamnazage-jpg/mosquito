@@ -4,7 +4,7 @@ CREATE TABLE user_rewards (
     user_id BIGINT NOT NULL,
     type VARCHAR(32) NOT NULL,
     points INT NOT NULL DEFAULT 0,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX idx_user_rewards_user ON user_rewards(user_id);

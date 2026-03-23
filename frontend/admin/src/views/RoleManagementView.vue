@@ -5,9 +5,9 @@
         <h1 class="mos-title text-2xl font-semibold">角色管理</h1>
         <p class="mos-muted text-sm">管理系统角色及其权限配置。</p>
       </div>
-      <button class="mos-btn mos-btn-accent" @click="openCreateDialog">
+      <PermissionButton permission="role.index.manage.ALL" @click="openCreateDialog">
         新建角色
-      </button>
+      </PermissionButton>
     </header>
 
     <!-- 角色列表 -->
@@ -46,18 +46,20 @@
               {{ formatDate(role.createdAt) }}
             </td>
             <td class="py-3 text-right">
-              <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="openEditDialog(role)">
+              <PermissionButton permission="role.index.manage.ALL" variant="secondary" class="!py-1 !px-2 !text-xs" @click="openEditDialog(role)">
                 编辑
-              </button>
-              <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs ml-2" @click="openPermissionDialog(role)">
+              </PermissionButton>
+              <PermissionButton permission="role.index.manage.ALL" variant="secondary" class="!py-1 !px-2 !text-xs ml-2" @click="openPermissionDialog(role)">
                 权限
-              </button>
-              <button
-                class="mos-btn mos-btn-danger !py-1 !px-2 !text-xs ml-2"
+              </PermissionButton>
+              <PermissionButton
+                permission="role.index.manage.ALL"
+                variant="danger"
+                class="!py-1 !px-2 !text-xs ml-2"
                 @click="handleDelete(role)"
               >
                 删除
-              </button>
+              </PermissionButton>
             </td>
           </tr>
         </tbody>
@@ -132,8 +134,8 @@
                 >
                   <input
                     type="checkbox"
-                    :checked="selectedPermissions.includes(perm.permissionCode)"
-                    @change="togglePermission(perm.permissionCode)"
+                    :checked="!!perm.id && selectedPermissions.includes(perm.id)"
+                    @change="togglePermission(perm.id!)"
                   />
                   {{ perm.permissionName }}
                 </label>
@@ -154,6 +156,16 @@
 import { ref, computed, onMounted } from 'vue'
 import { RoleLabels, type AdminRole, type DataScope, type RoleInfo, type PermissionInfo } from '../auth/roles'
 import roleService from '../services/role'
+import PermissionButton from '../components/PermissionButton.vue'
+
+const showMessage = (msg: string, type: 'success' | 'error' = 'success') => {
+  // 简单消息提示
+  if (type === 'error') {
+    alert(msg)
+  } else {
+    console.log(msg)
+  }
+}
 
 const roles = ref<RoleInfo[]>([])
 const allPermissions = ref<PermissionInfo[]>([])
@@ -161,7 +173,7 @@ const dialogVisible = ref(false)
 const permissionDialogVisible = ref(false)
 const isEdit = ref(false)
 const currentRole = ref<RoleInfo | null>(null)
-const selectedPermissions = ref<string[]>([])
+const selectedPermissions = ref<number[]>([])
 
 const form = ref({
   roleCode: '',
@@ -246,9 +258,10 @@ const openEditDialog = (role: RoleInfo) => {
 const openPermissionDialog = async (role: RoleInfo) => {
   currentRole.value = role
   try {
-    const perms = await roleService.getRolePermissions(role.id || 0)
-    // 简化：直接使用权限代码
-    selectedPermissions.value = []
+    // 后端返回的是permission ID数组
+    const permIds = await roleService.getRolePermissions(role.id || 0)
+    // 直接使用返回的ID
+    selectedPermissions.value = permIds
     permissionDialogVisible.value = true
   } catch (error) {
     console.error('加载权限失败:', error)
@@ -293,18 +306,31 @@ const handleDelete = async (role: RoleInfo) => {
   }
 }
 
-const togglePermission = (permCode: string) => {
-  const index = selectedPermissions.value.indexOf(permCode)
+const togglePermission = (permId: number) => {
+  const index = selectedPermissions.value.indexOf(permId)
   if (index > -1) {
     selectedPermissions.value.splice(index, 1)
   } else {
-    selectedPermissions.value.push(permCode)
+    selectedPermissions.value.push(permId)
   }
 }
 
 const handleSavePermissions = async () => {
-  alert('权限保存成功（演示模式）')
-  permissionDialogVisible.value = false
+  try {
+    if (!currentRole.value?.id) {
+      throw new Error('请先选择一个角色')
+    }
+    await roleService.assignPermissions({
+      roleId: currentRole.value.id,
+      permissionIds: selectedPermissions.value
+    })
+    showMessage('权限保存成功')
+    permissionDialogVisible.value = false
+    // 刷新角色权限
+    loadRoles()
+  } catch (error) {
+    showMessage('权限保存失败', 'error')
+  }
 }
 
 onMounted(() => {

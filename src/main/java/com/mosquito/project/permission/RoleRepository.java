@@ -25,7 +25,8 @@ public interface RoleRepository extends JpaRepository<SysRole, Long> {
 
     /**
      * 根据角色代码查询（排除已删除）
+     * 使用原生SQL查询避免Hibernate属性解析问题。
      */
-    @Query("SELECT r FROM SysRole r WHERE r.roleCode = :roleCode AND r.deleted = :deleted")
+    @Query(value = "SELECT * FROM sys_role WHERE role_code = :roleCode AND deleted = :deleted", nativeQuery = true)
     Optional<SysRole> findByRoleCodeAndDeleted(@Param("roleCode") String roleCode, @Param("deleted") Integer deleted);
 }

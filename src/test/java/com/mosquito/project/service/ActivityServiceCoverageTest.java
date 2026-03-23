@@ -21,6 +21,10 @@ import com.mosquito.project.persistence.repository.ActivityRepository;
 import com.mosquito.project.persistence.repository.ApiKeyRepository;
 import com.mosquito.project.persistence.repository.DailyActivityStatsRepository;
 import com.mosquito.project.persistence.repository.UserInviteRepository;
+import com.mosquito.project.permission.ApprovalFlowService;
+import com.mosquito.project.permission.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mosquito.project.permission.PermissionCheckService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -66,6 +70,21 @@ class ActivityServiceCoverageTest {
     @Mock
     private ApiKeyEncryptionService encryptionService;
 
+    @Mock
+    private CouponRewardService couponRewardService;
+
+    @Mock
+    private ApprovalFlowService approvalFlowService;
+
+    @Mock
+    private PermissionCheckService permissionCheckService;
+
+    @Mock
+    private RewardService rewardService;
+
+    @Mock
+    private UserRepository sysUserRepository;
+
     private ActivityService activityService;
 
     @BeforeEach
@@ -77,8 +96,14 @@ class ActivityServiceCoverageTest {
             apiKeyRepository,
             dailyActivityStatsRepository,
             userInviteRepository,
+            sysUserRepository,
             encryptionService,
-            new AppConfig()
+            new AppConfig(),
+            couponRewardService,
+            approvalFlowService,
+            permissionCheckService,
+            rewardService,
+            new ObjectMapper()
         );
     }
 
@@ -165,8 +190,13 @@ class ActivityServiceCoverageTest {
         Reward missingBatch = new Reward("");
         assertThrows(InvalidActivityDataException.class, () -> activityService.createReward(missingBatch, false));
 
+        // Mock coupon validation to return valid
+        when(couponRewardService.validateCouponBatch(anyString()))
+            .thenReturn(new CouponRewardService.CouponValidationResult(true, "Valid"));
+
         Reward withBatch = new Reward("batch-1");
-        assertThrows(UnsupportedOperationException.class, () -> activityService.createReward(withBatch, false));
+        // 现在不再抛UnsupportedOperationException，而是通过验证
+        assertDoesNotThrow(() -> activityService.createReward(withBatch, false));
     }
 
     @Test
@@ -197,6 +227,32 @@ class ActivityServiceCoverageTest {
         assertNotNull(saved.getSalt());
         assertNotNull(saved.getKeyHash());
         assertEquals(rawKey.substring(0, Math.min(12, rawKey.length())), saved.getKeyPrefix());
+    }
+
+    @Test
+    void savePendingApiKey_shouldPersistRequiredKeyFieldsAndStayDisabled() {
+        CreateApiKeyRequest request = new CreateApiKeyRequest();
+        request.setActivityId(1L);
+        request.setName("pending-key");
+        when(activityRepository.existsById(1L)).thenReturn(true);
+        when(encryptionService.encrypt(anyString())).thenReturn("encrypted-pending");
+
+        ArgumentCaptor<ApiKeyEntity> captor = ArgumentCaptor.forClass(ApiKeyEntity.class);
+        when(apiKeyRepository.save(captor.capture())).thenAnswer(invocation -> {
+            ApiKeyEntity entity = invocation.getArgument(0);
+            entity.setId(66L);
+            return entity;
+        });
+
+        Long id = activityService.savePendingApiKey(request);
+
+        ApiKeyEntity saved = captor.getValue();
+        assertEquals(66L, id);
+        assertFalse(saved.getEnabled());
+        assertEquals("encrypted-pending", saved.getEncryptedKey());
+        assertNotNull(saved.getKeyHash());
+        assertNotNull(saved.getSalt());
+        assertNotNull(saved.getKeyPrefix());
     }
 
     @Test
@@ -752,4 +808,3 @@ class ActivityServiceCoverageTest {
         // 注意：这个测试主要是为了覆盖evictActivityCache方法的执行路径
     }
 }
-

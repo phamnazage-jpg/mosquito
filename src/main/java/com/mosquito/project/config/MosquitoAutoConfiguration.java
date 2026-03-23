@@ -5,6 +5,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.web.client.RestTemplate;
 
 import com.mosquito.project.sdk.MosquitoClient;
@@ -16,8 +17,8 @@ public class MosquitoAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public AppConfig appConfig() {
-        return new AppConfig();
+    public AppConfig appConfig(Environment environment) {
+        return new AppConfig(environment);
     }
 
     @Bean
@@ -40,7 +41,7 @@ public class MosquitoAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public com.mosquito.project.service.PosterRenderService posterRenderService(PosterConfig posterConfig, com.mosquito.project.service.ShortLinkService shortLinkService) {
-        return new com.mosquito.project.service.PosterRenderService(posterConfig, shortLinkService);
+    public com.mosquito.project.service.PosterRenderService posterRenderService(PosterConfig posterConfig, com.mosquito.project.service.ShortLinkService shortLinkService, com.mosquito.project.service.ActivityService activityService) {
+        return new com.mosquito.project.service.PosterRenderService(posterConfig, shortLinkService, activityService);
     }
 }

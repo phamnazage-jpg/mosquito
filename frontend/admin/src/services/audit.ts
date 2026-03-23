@@ -2,6 +2,8 @@
  * 审计日志服务
  */
 
+import { authFetch, baseUrl } from './authHelper'
+
 export interface AuditLog {
   id: number
   userId: number
@@ -30,7 +32,7 @@ export interface ApiResponse<T> {
 }
 
 class AuditService {
-  private baseUrl = '/api'
+  private baseUrl = baseUrl || '/api/v1'
 
   /**
    * 获取审计日志列表
@@ -53,8 +55,8 @@ class AuditService {
     if (params?.module) searchParams.set('module', params.module)
     if (params?.keyword) searchParams.set('keyword', params.keyword)
 
-    const response = await fetch(`${this.baseUrl}/audit/logs?${searchParams}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/audit/logs?${searchParams}`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<AuditLog[]>
     if (result.code !== 200) {
@@ -67,8 +69,8 @@ class AuditService {
    * 获取单个日志详情
    */
   async getLogById(id: number): Promise<AuditLog | null> {
-    const response = await fetch(`${this.baseUrl}/audit/logs/${id}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/audit/logs/${id}`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<AuditLog>
     if (result.code !== 200) {
@@ -81,8 +83,8 @@ class AuditService {
    * 获取操作类型列表
    */
   async getActionTypes(): Promise<string[]> {
-    const response = await fetch(`${this.baseUrl}/audit/actions`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/audit/actions`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<string[]>
     if (result.code !== 200) {
@@ -95,8 +97,8 @@ class AuditService {
    * 获取模块列表
    */
   async getModules(): Promise<string[]> {
-    const response = await fetch(`${this.baseUrl}/audit/modules`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/audit/modules`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<string[]>
     if (result.code !== 200) {
@@ -122,8 +124,8 @@ class AuditService {
     if (params?.module) searchParams.set('module', params.module)
     if (params?.keyword) searchParams.set('keyword', params.keyword)
 
-    const response = await fetch(`${this.baseUrl}/audit/logs/export?${searchParams}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/audit/logs/export?${searchParams}`, {
+      credentials: undefined
     })
     if (!response.ok) {
       throw new Error('导出审计日志失败')
@@ -147,8 +149,8 @@ class AuditService {
     if (params?.startDate) searchParams.set('startDate', params.startDate)
     if (params?.endDate) searchParams.set('endDate', params.endDate)
 
-    const response = await fetch(`${this.baseUrl}/audit/stats?${searchParams}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/audit/stats?${searchParams}`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<any>
     if (result.code !== 200) {

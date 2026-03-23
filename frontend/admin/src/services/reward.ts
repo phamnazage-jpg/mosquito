@@ -2,6 +2,8 @@
  * 奖励管理服务
  */
 
+import { authFetch, baseUrl } from './authHelper'
+
 export interface Reward {
   id?: number
   userId: number
@@ -41,7 +43,7 @@ export interface RewardListQuery {
 }
 
 class RewardService {
-  private baseUrl = '/api'
+  private baseUrl = baseUrl || '/api/v1'
 
   /**
    * 获取奖励列表
@@ -53,8 +55,8 @@ class RewardService {
     if (params?.status) searchParams.set('status', params.status)
     if (params?.rewardType) searchParams.set('rewardType', params.rewardType)
 
-    const response = await fetch(`${this.baseUrl}/rewards?${searchParams}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/rewards/admin?${searchParams}`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<Reward[]>
     if (result.code !== 200) {
@@ -67,8 +69,8 @@ class RewardService {
    * 获取单个奖励详情
    */
   async getRewardById(id: number): Promise<Reward | null> {
-    const response = await fetch(`${this.baseUrl}/rewards/${id}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/rewards/admin/${id}`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<Reward>
     if (result.code !== 200) {
@@ -87,10 +89,10 @@ class RewardService {
     rewardAmount: number
     applyReason: string
   }): Promise<number> {
-    const response = await fetch(`${this.baseUrl}/rewards/apply`, {
+    const response = await authFetch(`${this.baseUrl}/rewards/admin/apply`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+      credentials: undefined,
       body: JSON.stringify(data)
     })
     const result = await response.json() as ApiResponse<number>
@@ -104,10 +106,10 @@ class RewardService {
    * 审批奖励
    */
   async approveReward(id: number, approved: boolean, comment?: string): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/rewards/${id}/approve`, {
+    const response = await authFetch(`${this.baseUrl}/rewards/admin/${id}/approve`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+      credentials: undefined,
       body: JSON.stringify({ approved, comment })
     })
     const result = await response.json() as ApiResponse<void>
@@ -120,9 +122,9 @@ class RewardService {
    * 发放奖励
    */
   async grantReward(id: number): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/rewards/${id}/grant`, {
+    const response = await authFetch(`${this.baseUrl}/rewards/admin/${id}/grant`, {
       method: 'POST',
-      credentials: 'include'
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<void>
     if (result.code !== 200) {
@@ -134,10 +136,10 @@ class RewardService {
    * 批量发放奖励
    */
   async batchGrantRewards(ids: number[]): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/rewards/batch-grant`, {
+    const response = await authFetch(`${this.baseUrl}/rewards/admin/batch-grant`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+      credentials: undefined,
       body: JSON.stringify({ ids })
     })
     const result = await response.json() as ApiResponse<void>
@@ -150,10 +152,10 @@ class RewardService {
    * 取消奖励
    */
   async cancelReward(id: number, reason: string): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/rewards/${id}/cancel`, {
+    const response = await authFetch(`${this.baseUrl}/rewards/admin/${id}/cancel`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+      credentials: undefined,
       body: JSON.stringify({ reason })
     })
     const result = await response.json() as ApiResponse<void>
@@ -166,8 +168,8 @@ class RewardService {
    * 获取待审批奖励数量
    */
   async getPendingCount(): Promise<number> {
-    const response = await fetch(`${this.baseUrl}/rewards/pending-count`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/rewards/admin/pending-count`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<number>
     if (result.code !== 200) {
@@ -184,8 +186,8 @@ class RewardService {
     if (params?.status) searchParams.set('status', params.status)
     if (params?.rewardType) searchParams.set('rewardType', params.rewardType)
 
-    const response = await fetch(`${this.baseUrl}/rewards/export?${searchParams}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/rewards/admin/export?${searchParams}`, {
+      credentials: undefined
     })
     if (!response.ok) {
       throw new Error('导出奖励记录失败')
@@ -197,8 +199,8 @@ class RewardService {
    * 奖励对账
    */
   async reconcile(startDate: string, endDate: string): Promise<any> {
-    const response = await fetch(`${this.baseUrl}/rewards/reconcile?startDate=${startDate}&endDate=${endDate}`, {
-      credentials: 'include'
+    const response = await authFetch(`${this.baseUrl}/rewards/admin/reconcile?startDate=${startDate}&endDate=${endDate}`, {
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<any>
     if (result.code !== 200) {

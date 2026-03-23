@@ -40,10 +40,19 @@ public class ActivityGraphResponse implements Serializable {
         private static final long serialVersionUID = 1L;
         private String id;
         private String label;
+        private int directInvites;   // 直接邀请数（一级）
+        private int indirectInvites; // 间接邀请数（二级及以上）
 
         public Node(String id, String label) {
             this.id = id;
             this.label = label;
+        }
+
+        public Node(String id, String label, int directInvites, int indirectInvites) {
+            this.id = id;
+            this.label = label;
+            this.directInvites = directInvites;
+            this.indirectInvites = indirectInvites;
         }
 
         public String getId() {
@@ -60,6 +69,22 @@ public class ActivityGraphResponse implements Serializable {
 
         public void setLabel(String label) {
             this.label = label;
+        }
+
+        public int getDirectInvites() {
+            return directInvites;
+        }
+
+        public void setDirectInvites(int directInvites) {
+            this.directInvites = directInvites;
+        }
+
+        public int getIndirectInvites() {
+            return indirectInvites;
+        }
+
+        public void setIndirectInvites(int indirectInvites) {
+            this.indirectInvites = indirectInvites;
         }
     }
 

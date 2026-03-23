@@ -6,7 +6,7 @@ CREATE TABLE link_clicks (
     ip VARCHAR(64),
     user_agent VARCHAR(512),
     referer VARCHAR(1024),
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX idx_link_clicks_code ON link_clicks(code);

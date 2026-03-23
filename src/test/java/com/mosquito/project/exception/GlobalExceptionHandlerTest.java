@@ -129,6 +129,32 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("处理InvalidApiKeyException - 返回401和INVALID_API_KEY")
+    void handleInvalidApiKeyException() throws Exception {
+        // Setup
+        InvalidApiKeyException exception = new InvalidApiKeyException("Invalid or expired API key");
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRequestURI("/api/v1/keys/validate");
+        when(webRequest.getDescription(false)).thenReturn("uri=/api/v1/keys/validate");
+
+        // Execute
+        ResponseEntity<ApiResponse<Void>> response = exceptionHandler.handleInvalidApiKeyException(exception, webRequest);
+
+        // Verify
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        ApiResponse<Void> apiResponse = response.getBody();
+        assertNotNull(apiResponse);
+        assertEquals(401, apiResponse.getCode());
+        assertEquals("Invalid or expired API key", apiResponse.getMessage());
+        assertNotNull(apiResponse.getError());
+        assertEquals("INVALID_API_KEY", apiResponse.getError().getCode());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> errorDetails = (Map<String, Object>) apiResponse.getError().getDetails();
+        assertNotNull(errorDetails);
+        assertEquals("/api/v1/keys/validate", errorDetails.get("path"));
+    }
+
+    @Test
     @DisplayName("处理ValidationException - 带字段错误")
     void handleValidationException_WithFieldErrors() throws Exception {
         // Setup

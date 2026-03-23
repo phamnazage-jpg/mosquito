@@ -202,7 +202,7 @@ public class MosquitoClient {
      * 创建API密钥
      */
     public String createApiKey(Long activityId, String name) {
-        CreateApiKeyResponse response = apiClient.post("/api/v1/api-keys",
+        CreateApiKeyResponse response = apiClient.post("/api/v1/keys",
             Map.of("activityId", activityId, "name", name),
             CreateApiKeyResponse.class
         );
@@ -213,7 +213,7 @@ public class MosquitoClient {
      * 吊销API密钥
      */
     public void revokeApiKey(Long apiKeyId) {
-        apiClient.delete("/api/v1/api-keys/" + apiKeyId);
+        apiClient.delete("/api/v1/keys/" + apiKeyId);
     }
 
     /**
@@ -221,7 +221,7 @@ public class MosquitoClient {
      */
     public String revealApiKey(Long apiKeyId) {
         RevealApiKeyResponse response = apiClient.get(
-            "/api/v1/api-keys/" + apiKeyId + "/reveal",
+            "/api/v1/keys/" + apiKeyId + "/reveal",
             RevealApiKeyResponse.class
         );
         return response.getApiKey();

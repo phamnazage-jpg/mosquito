@@ -1,6 +1,7 @@
 package com.mosquito.project.service;
 
 import com.mosquito.project.config.PosterConfig;
+import com.mosquito.project.domain.Activity;
 import com.mosquito.project.persistence.entity.ShortLinkEntity;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
@@ -20,15 +22,25 @@ class PosterRenderServiceTest {
         System.setProperty("java.awt.headless", "true");
     }
 
+    private ActivityService createMockActivityService() {
+        ActivityService activityService = Mockito.mock(ActivityService.class);
+        Activity activity = new Activity();
+        activity.setId(1L);
+        activity.setName("测试活动");
+        when(activityService.getActivityById(anyLong())).thenReturn(activity);
+        return activityService;
+    }
+
     @Test
     void renderPosterHtml_includesElementsAndShortUrl() {
         ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
+        ActivityService activityService = createMockActivityService();
         ShortLinkEntity shortLink = new ShortLinkEntity();
         shortLink.setCode("short123");
         when(shortLinkService.create(anyString())).thenReturn(shortLink);
 
         PosterConfig posterConfig = buildPosterConfig(buildHtmlElements());
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, activityService);
 
         String html = service.renderPosterHtml(10L, 20L, "custom");
 
@@ -42,8 +54,9 @@ class PosterRenderServiceTest {
     @Test
     void renderPoster_generatesPngBytes() {
         ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
+        ActivityService activityService = createMockActivityService();
         PosterConfig posterConfig = buildPosterConfig(buildImageElements());
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, activityService);
 
         byte[] bytes = service.renderPoster(11L, 22L, "custom");
 
@@ -107,7 +120,7 @@ class PosterRenderServiceTest {
         when(shortLinkService.create(anyString())).thenReturn(shortLink);
 
         PosterConfig posterConfig = buildPosterConfig(buildHtmlElements());
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         String html = service.renderPosterHtml(10L, 20L, "nonexistent");
 
@@ -118,7 +131,7 @@ class PosterRenderServiceTest {
     void renderPoster_shouldUseDefaultTemplate_whenTemplateNotFound() {
         ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
         PosterConfig posterConfig = buildPosterConfig(buildImageElements());
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         byte[] bytes = service.renderPoster(11L, 22L, "nonexistent");
 
@@ -139,7 +152,7 @@ class PosterRenderServiceTest {
         elements.put("button", button);
 
         PosterConfig posterConfig = buildPosterConfig(elements);
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         String html = service.renderPosterHtml(1L, 2L, "custom");
 
@@ -159,7 +172,7 @@ class PosterRenderServiceTest {
         elements.put("text", text);
 
         PosterConfig posterConfig = buildPosterConfig(elements);
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         String html = service.renderPosterHtml(1L, 2L, "custom");
 
@@ -176,7 +189,7 @@ class PosterRenderServiceTest {
         elements.put("rect", rect);
 
         PosterConfig posterConfig = buildPosterConfig(elements);
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         byte[] bytes = service.renderPoster(1L, 2L, "custom");
 
@@ -193,7 +206,7 @@ class PosterRenderServiceTest {
         elements.put("rect", rect);
 
         PosterConfig posterConfig = buildPosterConfig(elements);
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         byte[] bytes = service.renderPoster(1L, 2L, "custom");
 
@@ -219,7 +232,7 @@ class PosterRenderServiceTest {
         templates.put("default", template);
         posterConfig.setTemplates(templates);
 
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         byte[] bytes = service.renderPoster(1L, 2L, "default");
 
@@ -245,7 +258,7 @@ class PosterRenderServiceTest {
         templates.put("default", template);
         posterConfig.setTemplates(templates);
 
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         byte[] bytes = service.renderPoster(1L, 2L, "default");
 
@@ -270,7 +283,7 @@ class PosterRenderServiceTest {
         templates.put("default", template);
         posterConfig.setTemplates(templates);
 
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         byte[] bytes = service.renderPoster(1L, 2L, "default");
 
@@ -298,7 +311,7 @@ class PosterRenderServiceTest {
         templates.put("default", template);
         posterConfig.setTemplates(templates);
 
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         String html = service.renderPosterHtml(1L, 2L, "default");
 
@@ -316,7 +329,7 @@ class PosterRenderServiceTest {
         elements.put("qrcode", element("qrcode", 10, 10, 120, 120, "{{shortUrl}}"));
 
         PosterConfig posterConfig = buildPosterConfig(elements);
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         String html = service.renderPosterHtml(1L, 2L, "custom");
 
@@ -331,7 +344,7 @@ class PosterRenderServiceTest {
         when(shortLinkService.create(anyString())).thenReturn(shortLink);
 
         PosterConfig posterConfig = buildPosterConfig(new HashMap<>());
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         // 创建一个带有HTML特殊字符的Activity
         String html = service.renderPosterHtml(1L, 2L, "custom");
@@ -350,7 +363,7 @@ class PosterRenderServiceTest {
         elements.put("text", text);
 
         PosterConfig posterConfig = buildPosterConfig(elements);
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         // 应该使用默认字体大小16,不抛异常
         byte[] bytes = service.renderPoster(1L, 2L, "custom");
@@ -361,7 +374,7 @@ class PosterRenderServiceTest {
     void renderPoster_shouldUseDefaultTemplate_whenTemplateNameIsNull() {
         ShortLinkService shortLinkService = Mockito.mock(ShortLinkService.class);
         PosterConfig posterConfig = buildPosterConfig(buildImageElements());
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         // 传入null模板名,应该使用默认模板
         byte[] bytes = service.renderPoster(1L, 2L, null);
@@ -376,7 +389,7 @@ class PosterRenderServiceTest {
         when(shortLinkService.create(anyString())).thenReturn(shortLink);
 
         PosterConfig posterConfig = buildPosterConfig(buildHtmlElements());
-        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService);
+        PosterRenderService service = new PosterRenderService(posterConfig, shortLinkService, createMockActivityService());
 
         // 传入null模板名,应该使用默认模板
         String html = service.renderPosterHtml(1L, 2L, null);

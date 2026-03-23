@@ -28,6 +28,9 @@ public class ShortLinkEntity {
     @Column(name = "inviter_user_id")
     private Long inviterUserId;
 
+    @Column(name = "tracking_id", unique = true, length = 64)
+    private String trackingId;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getCode() { return code; }
@@ -40,4 +43,6 @@ public class ShortLinkEntity {
     public void setActivityId(Long activityId) { this.activityId = activityId; }
     public Long getInviterUserId() { return inviterUserId; }
     public void setInviterUserId(Long inviterUserId) { this.inviterUserId = inviterUserId; }
+    public String getTrackingId() { return trackingId; }
+    public void setTrackingId(String trackingId) { this.trackingId = trackingId; }
 }

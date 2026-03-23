@@ -1,6 +1,7 @@
 package com.mosquito.project.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mosquito.project.config.AppConfig;
 import com.mosquito.project.dto.ShortenRequest;
 import com.mosquito.project.persistence.entity.ShortLinkEntity;
 import com.mosquito.project.service.ShortLinkService;
@@ -15,7 +16,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
@@ -29,6 +32,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ShortLinkController.class)
+@Import(com.mosquito.project.config.ControllerTestConfig.class)
+@TestPropertySource(properties = {
+    "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration," +
+    "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration," +
+    "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration"
+})
 class ShortLinkControllerTest {
 
     @Autowired
@@ -54,6 +63,9 @@ class ShortLinkControllerTest {
 
     @MockBean
     private UserIntrospectionService userIntrospectionService;
+
+    @Autowired
+    private AppConfig appConfig;
 
     @BeforeEach
     void setUpAuthStubs() {

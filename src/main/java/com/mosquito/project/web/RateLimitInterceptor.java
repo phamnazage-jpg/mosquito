@@ -11,6 +11,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 
 public class RateLimitInterceptor implements HandlerInterceptor {
 
@@ -21,9 +22,9 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     private final boolean productionMode;
     private final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicInteger> localCounters = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public RateLimitInterceptor(Environment env, StringRedisTemplate redisTemplate) {
+    public RateLimitInterceptor(Environment env, Optional<StringRedisTemplate> redisTemplateOpt) {
         this.perMinuteLimit = Integer.parseInt(env.getProperty("app.rate-limit.per-minute", "100"));
-        this.redisTemplate = redisTemplate;
+        this.redisTemplate = redisTemplateOpt.orElse(null);
         this.productionMode = isProductionProfile(env);
         checkRedisRequirement();
     }

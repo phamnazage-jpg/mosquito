@@ -41,6 +41,9 @@ public class ApiKeyEntity {
     @Column(name = "revealed_at")
     private OffsetDateTime revealedAt;
 
+    @Column(nullable = false)
+    private Boolean enabled = true;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getName() { return name; }
@@ -63,4 +66,6 @@ public class ApiKeyEntity {
     public void setEncryptedKey(String encryptedKey) { this.encryptedKey = encryptedKey; }
     public OffsetDateTime getRevealedAt() { return revealedAt; }
     public void setRevealedAt(OffsetDateTime revealedAt) { this.revealedAt = revealedAt; }
+    public Boolean getEnabled() { return enabled; }
+    public void setEnabled(Boolean enabled) { this.enabled = enabled; }
 }

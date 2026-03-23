@@ -6,9 +6,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
+import java.time.LocalDateTime;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -27,6 +26,21 @@ class ApprovalFlowServiceTest {
 
     @Mock
     private ApprovalHistoryRepository historyRepository;
+
+    @Mock
+    private DepartmentRepository departmentRepository;
+
+    @Mock
+    private UserRoleRepository userRoleRepository;
+
+    @Mock
+    private RoleRepository roleRepository;
+
+    @Mock
+    private com.mosquito.project.service.ActivityService activityService;
+
+    @Mock
+    private com.mosquito.project.service.RewardService rewardService;
 
     @InjectMocks
     private ApprovalFlowService approvalFlowService;
@@ -219,5 +233,32 @@ class ApprovalFlowServiceTest {
         assertNotNull(result);
         assertTrue(result.isEmpty());
         verify(flowRepository).findByStatus("ENABLED");
+    }
+
+    // ==================== 新增关键分支测试 ====================
+
+    /**
+     * 测试审批节点类型常量
+     */
+    @Test
+    void testNodeTypeConstants() {
+        assertEquals("SERIAL", ApprovalFlowService.NODE_TYPE_SERIAL);
+        assertEquals("PARALLEL", ApprovalFlowService.NODE_TYPE_PARALLEL);
+        assertEquals("COUNTERSIGN", ApprovalFlowService.NODE_TYPE_COUNTERSIGN);
+    }
+
+    /**
+     * 测试获取所有待审批列表
+     */
+    @Test
+    void testGetAllPendingApprovals() {
+        when(recordRepository.findByStatusIn(anyList()))
+            .thenReturn(Collections.emptyList());
+
+        var result = approvalFlowService.getAllPendingApprovals();
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+        verify(recordRepository).findByStatusIn(anyList());
     }
 }

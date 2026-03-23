@@ -1,7 +1,11 @@
 package com.mosquito.project.config;
 
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 
 import java.util.List;
 
@@ -9,11 +13,60 @@ import java.util.List;
 @ConfigurationProperties(prefix = "app")
 public class AppConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(AppConfig.class);
+
     private SecurityConfig security = new SecurityConfig();
     private ShortLinkConfig shortLink = new ShortLinkConfig();
     private RateLimitConfig rateLimit = new RateLimitConfig();
     private CacheConfig cache = new CacheConfig();
     private PosterConfig poster = new PosterConfig();
+
+    private Environment environment;
+
+    public AppConfig() {
+        // 默认构造函数，用于测试环境
+    }
+
+    public AppConfig(Environment environment) {
+        this.environment = environment;
+    }
+
+    @PostConstruct
+    public void validateProductionConfig() {
+        if (environment == null) {
+            return; // 测试环境跳过验证
+        }
+        String[] activeProfiles = environment.getActiveProfiles();
+        boolean isProduction = activeProfiles.length > 0 &&
+            (activeProfiles[0].equals("prod") || activeProfiles[0].equals("production"));
+
+        if (isProduction) {
+            validateSecurityConfig();
+            validateCacheConfig();
+        }
+    }
+
+    private void validateSecurityConfig() {
+        String encryptionKey = security.getEncryptionKey();
+        if (encryptionKey == null || encryptionKey.isBlank() ||
+            encryptionKey.contains("default") || encryptionKey.contains("dev-only")) {
+            throw new IllegalStateException(
+                "FATAL: Production environment requires valid encryption key. " +
+                "Please configure 'app.security.encryption-key' in application-prod.yml or set APP_SECURITY_ENCRYPTION_KEY environment variable"
+            );
+        }
+    }
+
+    private void validateCacheConfig() {
+        String adminToken = cache.getAdminToken();
+        if (adminToken == null || adminToken.isBlank() ||
+            adminToken.contains("dev-admin-token") || adminToken.contains("change-in-production")) {
+            throw new IllegalStateException(
+                "FATAL: Production environment requires valid admin token. " +
+                "Please configure 'app.cache.admin-token' in application-prod.yml or set APP_CACHE_ADMIN_TOKEN environment variable"
+            );
+        }
+    }
 
     public static class SecurityConfig {
         private int apiKeyIterations = 185000;
@@ -78,6 +131,8 @@ public class AppConfig {
         private int activityTtlMinutes = 1;
         private int statsTtlMinutes = 2;
         private int graphTtlMinutes = 10;
+        private int rateLimitPerMinute = 60; // 缓存操作专属限流（PRD要求默认60/min）
+        private String adminToken = "dev-admin-token-change-in-production"; // 缓存管理Token
 
         public int getLeaderboardTtlMinutes() { return leaderboardTtlMinutes; }
         public void setLeaderboardTtlMinutes(int leaderboardTtlMinutes) { this.leaderboardTtlMinutes = leaderboardTtlMinutes; }
@@ -87,6 +142,10 @@ public class AppConfig {
         public void setStatsTtlMinutes(int statsTtlMinutes) { this.statsTtlMinutes = statsTtlMinutes; }
         public int getGraphTtlMinutes() { return graphTtlMinutes; }
         public void setGraphTtlMinutes(int graphTtlMinutes) { this.graphTtlMinutes = graphTtlMinutes; }
+        public int getRateLimitPerMinute() { return rateLimitPerMinute; }
+        public void setRateLimitPerMinute(int rateLimitPerMinute) { this.rateLimitPerMinute = rateLimitPerMinute; }
+        public String getAdminToken() { return adminToken; }
+        public void setAdminToken(String adminToken) { this.adminToken = adminToken; }
     }
 
     public SecurityConfig getSecurity() { return security; }

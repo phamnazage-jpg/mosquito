@@ -36,6 +36,9 @@ public class LinkClickEntity {
     @Column(columnDefinition = "TEXT")
     private String params;
 
+    @Column(name = "tracking_id", length = 64)
+    private String trackingId;
+
     @Column(name = "created_at")
     private OffsetDateTime createdAt;
 
@@ -76,6 +79,8 @@ public class LinkClickEntity {
             }
         }
     }
+    public String getTrackingId() { return trackingId; }
+    public void setTrackingId(String trackingId) { this.trackingId = trackingId; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
 }
