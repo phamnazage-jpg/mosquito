@@ -22,7 +22,7 @@ export default defineConfig({
   globalSetup: './global-setup.cjs',
 
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5176',
     trace: 'off',
     screenshot: 'off',
     video: 'off',

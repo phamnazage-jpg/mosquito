@@ -40,7 +40,7 @@ module.exports = defineConfig({
         ...devices['Desktop Chrome'],
         launchOptions: {
           executablePath: chromiumPath,
-          args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu']
+          args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--headless=new']
         }
       },
     },

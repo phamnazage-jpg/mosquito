@@ -42,11 +42,11 @@ module.exports = defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { 
+      use: {
         browserName: 'chromium',
         launchOptions: {
           executablePath: '/home/long/.cache/ms-playwright/chromium-1200/chrome-linux64/chrome',
-          args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu']
+          args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--headless=new']
         }
       },
     },
