@@ -438,6 +438,11 @@ export const demoDataService = {
     console.log('[Demo] 委托审批 (无实际效果)')
     return true
   },
+  // 演示态添加审批意见方法
+  async addComment(_recordId: number, _comment: string) {
+    console.log('[Demo] 添加审批意见 (无实际效果)')
+    return true
+  },
   async getConfig() {
     return demoConfig
   },

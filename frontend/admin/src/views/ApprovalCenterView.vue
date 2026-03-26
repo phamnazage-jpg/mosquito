@@ -31,10 +31,10 @@
         <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="selectAllRequests">
           {{ allRequestsSelected ? '取消全选' : '全选' }}
         </button>
-        <PermissionButton permission="approval.index.batch.handle.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchApprove">
+        <PermissionButton permission="approval.index.batch.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchApprove">
           批量通过
         </PermissionButton>
-        <PermissionButton permission="approval.index.batch.handle.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchReject">
+        <PermissionButton permission="approval.index.batch.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchReject">
           批量拒绝
         </PermissionButton>
       </template>
@@ -81,6 +81,9 @@
                 <PermissionButton permission="approval.index.delegate.ALL" variant="secondary" :hide-when-no-permission="true" @click="showDelegate(request.id)">
                   委托
                 </PermissionButton>
+                <PermissionButton permission="approval.comment.add.ALL" variant="secondary" :hide-when-no-permission="true" @click="showAddComment(request.id)">
+                  添加意见
+                </PermissionButton>
                 <PermissionButton permission="approval.execute.approve.ALL" variant="primary" :hide-when-no-permission="true" @click="approve(request)">
                   通过
                 </PermissionButton>
@@ -90,6 +93,11 @@
               <input class="mos-input !py-1 !px-2 !text-xs flex-1" v-model="rejectReason" placeholder="请输入拒绝原因" />
               <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="cancelReject">取消</button>
               <button class="mos-btn mos-btn-accent !py-1 !px-2 !text-xs" @click="confirmReject(request)">确认拒绝</button>
+            </div>
+            <div v-if="addingCommentId === request.id" class="mt-3 flex flex-wrap items-center gap-2">
+              <input class="mos-input !py-1 !px-2 !text-xs flex-1" v-model="addCommentText" placeholder="请输入审批意见" />
+              <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="cancelAddComment">取消</button>
+              <button class="mos-btn mos-btn-primary !py-1 !px-2 !text-xs" @click="confirmAddComment(request.id)">确认</button>
             </div>
           </div>
         </div>
@@ -110,10 +118,10 @@
         <button class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs" @click="selectAllInvites">
           {{ allInvitesSelected ? '取消全选' : '全选' }}
         </button>
-        <PermissionButton permission="approval.index.batch.handle.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchAcceptInvites">
+        <PermissionButton permission="approval.index.batch.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchAcceptInvites">
           批量通过
         </PermissionButton>
-        <PermissionButton permission="approval.index.batch.handle.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchRejectInvites">
+        <PermissionButton permission="approval.index.batch.ALL" variant="secondary" :hide-when-no-permission="true" @click="batchRejectInvites">
           批量拒绝
         </PermissionButton>
       </template>
@@ -319,6 +327,8 @@ const authStore = useAuthStore()
 const rejectingId = ref<string | null>(null)
 const rejectReason = ref('')
 const batchRejectReason = ref('')
+const addingCommentId = ref<string | null>(null)
+const addCommentText = ref('')
 const requestQuery = ref('')
 const inviteQuery = ref('')
 const requestStart = ref('')
@@ -640,6 +650,56 @@ const setRejecting = (id: string) => {
 const cancelReject = () => {
   rejectingId.value = null
   rejectReason.value = ''
+}
+
+const showAddComment = (id: string) => {
+  addingCommentId.value = id
+  addCommentText.value = ''
+}
+
+const cancelAddComment = () => {
+  addingCommentId.value = null
+  addCommentText.value = ''
+}
+
+const confirmAddComment = async (recordId: string) => {
+  const comment = addCommentText.value.trim()
+  if (!comment) {
+    service.addNotification({
+      title: '提示',
+      content: '请输入审批意见'
+    })
+    return
+  }
+  if (authStore.mode === 'real') {
+    try {
+      await service.addComment(Number(recordId), comment)
+      // 刷新数据
+      if (activeTab.value === 'pending') {
+        const requests = await service.getRoleRequests()
+        if (requests) {
+          store.setRoleRequests(requests)
+        }
+      }
+      service.addNotification({
+        title: '意见已添加',
+        content: '审批意见添加成功'
+      })
+      cancelAddComment()
+    } catch (error) {
+      service.addNotification({
+        title: '添加失败',
+        content: error instanceof Error ? error.message : '添加审批意见失败'
+      })
+    }
+  } else {
+    // 演示模式
+    service.addNotification({
+      title: '演示模式',
+      content: '意见添加成功（演示）'
+    })
+    cancelAddComment()
+  }
 }
 
 const confirmReject = async (request: RoleChangeRequest) => {

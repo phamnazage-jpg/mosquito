@@ -1,5 +1,6 @@
 package com.mosquito.project.service;
 
+import com.mosquito.project.MosquitoApplication;
 import com.mosquito.project.config.TestCacheConfig;
 import com.mosquito.project.domain.Activity;
 import com.mosquito.project.dto.ActivityGraphResponse;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
+@SpringBootTest(classes = MosquitoApplication.class)
 @Import({TestCacheConfig.class})
 @TestPropertySource(properties = {
     "spring.flyway.enabled=false",

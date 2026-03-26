@@ -721,7 +721,7 @@ public class UserController {
      * 添加到白名单
      */
     @PostMapping("/{userId}/whitelist")
-    @RequirePermission("user.whitelist.add.ALL")
+    @RequirePermission("user.index.update.ALL")
     public ApiResponse<Void> addToWhitelist(@PathVariable Long userId) {
         boolean success = sysUserService.addToWhitelist(userId);
         if (success) {
@@ -734,7 +734,7 @@ public class UserController {
      * 从白名单移除
      */
     @PostMapping("/{userId}/unwhitelist")
-    @RequirePermission("user.whitelist.remove.ALL")
+    @RequirePermission("user.index.update.ALL")
     public ApiResponse<Void> removeFromWhitelist(@PathVariable Long userId) {
         boolean success = sysUserService.removeFromWhitelist(userId);
         if (success) {
@@ -747,7 +747,7 @@ public class UserController {
      * 调整用户积分
      */
     @PostMapping("/{userId}/points/adjust")
-    @RequirePermission("user.points.adjust.ALL")
+    @RequirePermission("user.index.update.ALL")
     public ApiResponse<Map<String, Object>> adjustPoints(
             @PathVariable Long userId,
             @RequestBody AdjustPointsRequest request,
@@ -769,7 +769,7 @@ public class UserController {
      * 获取用户积分
      */
     @GetMapping("/{userId}/points")
-    @RequirePermission("user.points.view.ALL")
+    @RequirePermission("user.index.view.ALL")
     public ApiResponse<Map<String, Object>> getPoints(@PathVariable Long userId) {
         Long points = sysUserService.getPoints(userId);
         Map<String, Object> result = new HashMap<>();

@@ -300,8 +300,8 @@ const createApiKey = async () => {
 
   try {
     apiKeyLoading.value = true
-    const newKey = await systemConfigService.createApiKey(name, selectedActivity.id)
-    showMessage(`API密钥创建成功: ${newKey}`, 'success')
+    const result = await systemConfigService.createApiKey(name, selectedActivity.id)
+    showMessage(`API密钥创建成功: ${result.apiKey}`, 'success')
     await loadApiKeys()
   } catch (error: any) {
     showMessage(error.message || '创建API密钥失败', 'error')

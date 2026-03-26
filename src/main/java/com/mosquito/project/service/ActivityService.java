@@ -833,8 +833,17 @@ public class ActivityService {
             ));
         }
 
-        // K因子 = 总分享数 / 新用户数 (病毒系数)
-        double kFactor = totalNewUsers > 0 ? (double) totalShares / totalNewUsers : 0;
+        // K因子 = 新增用户数 / 邀请者数量 (病毒系数，标准定义：每个邀请者带来的新增用户数)
+        double kFactor = 0.0;
+        try {
+            // 从数据库统计邀请者数量（独立邀请人）
+            long totalInviters = userInviteRepository.countDistinctInvitersByActivity(activityId);
+            kFactor = totalInviters > 0 ? (double) totalNewUsers / totalInviters : 0;
+        } catch (Exception e) {
+            log.warn("K因子计算失败，使用分享数/新用户数作为近似: activityId={}", activityId, e);
+            // 降级：使用分享数/新用户数
+            kFactor = totalNewUsers > 0 ? (double) totalShares / totalNewUsers : 0;
+        }
 
         // CAC = 总花费(奖励积分) / 新用户数 (客户获取成本)
         // 从奖励表获取真实成本

@@ -44,6 +44,8 @@ class WebMvcConfigTest {
         PermissionCheckService permissionCheckService = mock(PermissionCheckService.class);
         AuditService auditService = mock(AuditService.class);
         AuthService authService = new AuthService();
+        ApiKeyAuthInterceptor apiKeyAuthInterceptor = mock(ApiKeyAuthInterceptor.class);
+        UserAuthInterceptor userAuthInterceptor = mock(UserAuthInterceptor.class);
 
         WebMvcConfig config = new WebMvcConfig(
             apiKeyRepository,
@@ -54,7 +56,9 @@ class WebMvcConfigTest {
             appConfig,
             permissionCheckService,
             auditService,
-            authService
+            authService,
+            apiKeyAuthInterceptor,
+            userAuthInterceptor
         );
 
         TestInterceptorRegistry registry = new TestInterceptorRegistry();
@@ -62,24 +66,24 @@ class WebMvcConfigTest {
 
         List<MappedInterceptor> mappedInterceptors = registry.getMappedInterceptors();
         MappedInterceptor apiKeyInterceptor = findMapped(mappedInterceptors, ApiKeyAuthInterceptor.class);
-        MappedInterceptor userAuthInterceptor = findMapped(mappedInterceptors, UserAuthInterceptor.class);
+        MappedInterceptor userAuthMappedInterceptor = findMapped(mappedInterceptors, UserAuthInterceptor.class);
         MappedInterceptor permissionInterceptor = findMapped(mappedInterceptors, PermissionInterceptor.class);
 
         assertNotNull(apiKeyInterceptor);
-        assertNotNull(userAuthInterceptor);
+        assertNotNull(userAuthMappedInterceptor);
         assertNotNull(permissionInterceptor);
         // API Key拦截器只保护外部用户端API
         assertTrue(containsPattern(apiKeyInterceptor.getPathPatterns(), "/api/v1/callback/**"));
         assertTrue(containsPattern(apiKeyInterceptor.getPathPatterns(), "/api/v1/share/**"));
         // 用户认证拦截器保护用户端和管理后台API
-        assertTrue(containsPattern(userAuthInterceptor.getPathPatterns(), "/api/v1/me/**"));
-        assertTrue(containsPattern(userAuthInterceptor.getPathPatterns(), "/api/v1/activities/**"));
-        assertTrue(containsPattern(userAuthInterceptor.getPathPatterns(), "/api/v1/keys/**"));
-        assertTrue(containsPattern(userAuthInterceptor.getPathPatterns(), "/api/v1/share/**"));
+        assertTrue(containsPattern(userAuthMappedInterceptor.getPathPatterns(), "/api/v1/me/**"));
+        assertTrue(containsPattern(userAuthMappedInterceptor.getPathPatterns(), "/api/v1/activities/**"));
+        assertTrue(containsPattern(userAuthMappedInterceptor.getPathPatterns(), "/api/v1/keys/**"));
+        assertTrue(containsPattern(userAuthMappedInterceptor.getPathPatterns(), "/api/v1/share/**"));
         // 管理后台API
-        assertTrue(containsPattern(userAuthInterceptor.getPathPatterns(), "/api/v1/roles/**"));
-        assertTrue(containsPattern(userAuthInterceptor.getPathPatterns(), "/api/v1/departments/**"));
-        assertTrue(containsPattern(userAuthInterceptor.getPathPatterns(), "/api/v1/approval/**"));
+        assertTrue(containsPattern(userAuthMappedInterceptor.getPathPatterns(), "/api/v1/roles/**"));
+        assertTrue(containsPattern(userAuthMappedInterceptor.getPathPatterns(), "/api/v1/departments/**"));
+        assertTrue(containsPattern(userAuthMappedInterceptor.getPathPatterns(), "/api/v1/approval/**"));
         // 权限拦截器
         assertTrue(containsPattern(permissionInterceptor.getPathPatterns(), "/api/v1/roles/**"));
         assertTrue(containsPattern(permissionInterceptor.getPathPatterns(), "/api/v1/permissions/**"));

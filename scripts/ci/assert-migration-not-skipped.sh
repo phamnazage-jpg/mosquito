@@ -73,15 +73,14 @@ for TEST_CLASS in "${CRITICAL_TESTS[@]}"; do
             fi
         fi
     elif [[ "${REPORT_FILE}" == *.txt ]]; then
-        # 从文本报告中提取信息
-        if grep -q "Skipped" "${REPORT_FILE}"; then
-            # 检查是否有跳过的测试
-            if grep "Skipped.*[1-9]" "${REPORT_FILE}"; then
-                echo "  ERROR: ${TEST_CLASS} 有跳过的用例！"
-                FAILED=1
-            fi
+        # 对于文本报告，提取 Skipped: 后面的数字并检查是否大于0
+        SKIPPED_COUNT=$(grep -oP 'Skipped:\s*\K[0-9]+' "${REPORT_FILE}" 2>/dev/null || echo "0")
+        if [[ "${SKIPPED_COUNT}" -gt 0 ]]; then
+            echo "  ERROR: ${TEST_CLASS} 有 ${SKIPPED_COUNT} 个被跳过的用例！"
+            FAILED=1
+        else
+            echo "  PASS: ${TEST_CLASS} 跳过数量为0（${SKIPPED_COUNT}）"
         fi
-        echo "  INFO: 文本报告格式，跳过详细检查"
     fi
 done
 

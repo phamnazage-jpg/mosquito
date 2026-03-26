@@ -27,7 +27,7 @@
             </button>
             <!-- 白名单按钮 - 需要 whitelist.add 或 whitelist.remove 权限 -->
             <button
-              v-if="isInWhitelist ? hasPermission('user.whitelist.remove.ALL') : hasPermission('user.whitelist.add.ALL')"
+              v-if="hasPermission('user.index.update.ALL')"
               class="mos-btn !py-1 !px-2 !text-xs"
               :class="isInWhitelist ? 'mos-btn-primary' : 'mos-btn-secondary'"
               @click="toggleWhitelist"
@@ -43,9 +43,9 @@
             >
               {{ isInBlacklist ? '取消黑名单' : '加入黑名单' }}
             </button>
-            <!-- 积分调整按钮 - 需要 user.points.adjust.ALL 权限 -->
+            <!-- 积分调整按钮 - 需要 user.index.update.ALL 权限 -->
             <button
-              v-if="hasPermission('user.points.adjust.ALL')"
+              v-if="hasPermission('user.index.update.ALL')"
               class="mos-btn mos-btn-secondary !py-1 !px-2 !text-xs"
               @click="showPointsModal = true"
             >

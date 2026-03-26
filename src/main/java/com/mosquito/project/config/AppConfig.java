@@ -20,6 +20,7 @@ public class AppConfig {
     private RateLimitConfig rateLimit = new RateLimitConfig();
     private CacheConfig cache = new CacheConfig();
     private PosterConfig poster = new PosterConfig();
+    private RewardJobConfig rewardJob = new RewardJobConfig();
 
     private Environment environment;
 
@@ -158,4 +159,13 @@ public class AppConfig {
     public void setCache(CacheConfig cache) { this.cache = cache; }
     public PosterConfig getPoster() { return poster; }
     public void setPoster(PosterConfig poster) { this.poster = poster; }
+    public RewardJobConfig getRewardJob() { return rewardJob; }
+    public void setRewardJob(RewardJobConfig rewardJob) { this.rewardJob = rewardJob; }
+
+    public static class RewardJobConfig {
+        private boolean enabled = true;
+
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    }
 }

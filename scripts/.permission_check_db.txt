@@ -11,8 +11,10 @@ activity.index.publish.ALL
 activity.index.resume.ALL
 activity.index.update.ALL
 activity.index.view.ALL
+activity.participant.view.ALL
 activity.stats.view.ALL
 activity.template.view.ALL
+approval.comment.add.ALL
 approval.execute.approve.ALL
 approval.execute.reject.ALL
 approval.execute.transfer.ALL
@@ -53,9 +55,11 @@ reward.index.grant.ALL
 reward.index.reconcile.ALL
 reward.index.reject.ALL
 reward.index.view.ALL
+risk.alert.handle.ALL
 risk.blacklist.manage.ALL
 risk.block.execute.ALL
 risk.block.release.ALL
+risk.detail.view.ALL
 risk.index.audit.ALL
 risk.index.export.ALL
 risk.index.view.ALL

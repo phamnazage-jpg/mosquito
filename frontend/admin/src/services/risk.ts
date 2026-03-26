@@ -222,13 +222,14 @@ class RiskService {
 
   /**
    * 启用/禁用规则
+   * enabled=true 调用 /enable，enabled=false 调用 /disable
    */
   async toggleRule(id: number, enabled: boolean): Promise<void> {
-    const response = await authFetch(`${this.baseUrl}/risks/rules/${id}/toggle`, {
+    const action = enabled ? 'enable' : 'disable'
+    const response = await authFetch(`${this.baseUrl}/risks/rules/${id}/${action}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: undefined,
-      body: JSON.stringify({ enabled })
+      credentials: undefined
     })
     const result = await response.json() as ApiResponse<void>
     if (result.code !== 200) {

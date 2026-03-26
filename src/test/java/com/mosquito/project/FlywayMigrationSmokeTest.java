@@ -12,6 +12,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 
 import javax.sql.DataSource;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.stream.Stream;
 
@@ -131,8 +132,9 @@ class FlywayMigrationSmokeTest {
     }
 
     private boolean isContainerRuntimeConfigured() {
+        // Check /var/run/docker.sock (may be a symlink to podman socket)
         Path dockerSock = Path.of("/var/run/docker.sock");
-        if (Files.exists(dockerSock)) {
+        if (Files.exists(dockerSock, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(dockerSock)) {
             return true;
         }
 
@@ -142,7 +144,7 @@ class FlywayMigrationSmokeTest {
         }
 
         try (Stream<Path> userDirs = Files.list(runUser)) {
-            return userDirs.anyMatch(dir -> Files.exists(dir.resolve("podman/podman.sock")));
+            return userDirs.anyMatch(dir -> Files.exists(dir.resolve("podman/podman.sock"), LinkOption.NOFOLLOW_LINKS));
         } catch (Exception e) {
             return false;
         }

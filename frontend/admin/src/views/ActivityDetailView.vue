@@ -186,8 +186,17 @@ const activityConfig = computed(() => {
     const targetUsers = activity.value.targetUsersConfig ? JSON.parse(activity.value.targetUsersConfig) : {}
     const pageContent = activity.value.pageContentConfig ? JSON.parse(activity.value.pageContentConfig) : {}
     const rewardTiers = activity.value.rewardTiersConfig ? JSON.parse(activity.value.rewardTiersConfig) : {}
+    // 优先使用新的结构化格式 {userIds, tags}，兼容旧的 {audience, conversion}
+    let audienceDisplay = '全量用户'
+    if (targetUsers.userIds && targetUsers.userIds.length > 0) {
+      audienceDisplay = `用户ID: ${targetUsers.userIds.join(', ')}`
+    } else if (targetUsers.tags && targetUsers.tags.length > 0) {
+      audienceDisplay = `标签: ${targetUsers.tags.join(', ')}`
+    } else if (targetUsers.audience) {
+      audienceDisplay = targetUsers.audience  // 兼容旧格式
+    }
     return {
-      audience: targetUsers.description || targetUsers.targetType || '全量用户',
+      audience: audienceDisplay,
       conversion: pageContent.conversionGoal || pageContent.condition || '完成邀请',
       reward: rewardTiers.tiers?.map((t: any) => `${t.level}级:${t.reward}`).join(', ') || '按阶梯奖励',
       budget: activity.value.budget || activity.value.maxBudget || '-'

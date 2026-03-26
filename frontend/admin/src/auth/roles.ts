@@ -29,7 +29,7 @@ export type AdminRole =
   | 'viewer'                // 只读（兼容）
 
 // 权限代码 - 对应 sys_permission 表 (使用PRD四段式格式: module.resource.operation.dataScope)
-// 注意: 此类型必须与canonical-permissions-90.txt保持一致
+// 注意: 此类型必须与canonical-permissions-94.txt保持一致
 export type Permission =
   // 仪表盘 (3)
   | 'dashboard.index.view.ALL'
@@ -51,10 +51,6 @@ export type Permission =
   | 'user.tag.view.ALL'
   | 'user.tag.add.ALL'
   | 'user.role.view.ALL'
-  | 'user.whitelist.add.ALL'
-  | 'user.whitelist.remove.ALL'
-  | 'user.points.view.ALL'
-  | 'user.points.adjust.ALL'
 
   // 活动管理 (15)
   | 'activity.index.view.ALL'
@@ -185,13 +181,13 @@ export interface PermissionInfo {
   description?: string
 }
 
-// 角色权限映射 (使用Canonical四段式格式, 与canonical-permissions-90.txt一致)
+// 角色权限映射 (使用Canonical四段式格式, 与canonical-permissions-94.txt一致)
 export const RolePermissions: Record<AdminRole, Permission[]> = {
   super_admin: [
     // 仪表盘
     'dashboard.index.view.ALL', 'dashboard.index.export.ALL', 'dashboard.chart.realtime.ALL', 'dashboard.chart.history.ALL', 'dashboard.kpi.config.ALL', 'dashboard.monitor.view.ALL',
     // 用户管理
-    'user.index.view.ALL', 'user.index.create.ALL', 'user.index.update.ALL', 'user.index.delete.ALL', 'user.index.freeze.ALL', 'user.index.unfreeze.ALL', 'user.index.certify.ALL', 'user.index.export.ALL', 'user.tag.view.ALL', 'user.tag.add.ALL', 'user.role.view.ALL', 'user.whitelist.add.ALL', 'user.whitelist.remove.ALL', 'user.points.view.ALL', 'user.points.adjust.ALL',
+    'user.index.view.ALL', 'user.index.create.ALL', 'user.index.update.ALL', 'user.index.delete.ALL', 'user.index.freeze.ALL', 'user.index.unfreeze.ALL', 'user.index.certify.ALL', 'user.index.export.ALL', 'user.tag.view.ALL', 'user.tag.add.ALL', 'user.role.view.ALL',
     // 活动管理
     'activity.index.view.ALL', 'activity.index.create.ALL', 'activity.index.update.ALL', 'activity.index.delete.ALL', 'activity.index.publish.ALL', 'activity.index.pause.ALL', 'activity.index.resume.ALL', 'activity.index.end.ALL', 'activity.index.export.ALL', 'activity.index.clone.ALL', 'activity.approval.submit.ALL', 'activity.approval.approve.ALL', 'activity.config.edit.ALL', 'activity.stats.view.ALL', 'activity.template.view.ALL',
     // 奖励管理
@@ -219,7 +215,7 @@ export const RolePermissions: Record<AdminRole, Permission[]> = {
     // 仪表盘
     'dashboard.index.view.ALL', 'dashboard.index.export.ALL', 'dashboard.chart.realtime.ALL', 'dashboard.chart.history.ALL', 'dashboard.kpi.config.ALL', 'dashboard.monitor.view.ALL',
     // 用户管理
-    'user.index.view.ALL', 'user.index.create.ALL', 'user.index.update.ALL', 'user.index.delete.ALL', 'user.index.freeze.ALL', 'user.index.unfreeze.ALL', 'user.index.export.ALL', 'user.tag.view.ALL', 'user.tag.add.ALL', 'user.role.view.ALL', 'user.whitelist.add.ALL', 'user.whitelist.remove.ALL', 'user.points.view.ALL', 'user.points.adjust.ALL',
+    'user.index.view.ALL', 'user.index.create.ALL', 'user.index.update.ALL', 'user.index.delete.ALL', 'user.index.freeze.ALL', 'user.index.unfreeze.ALL', 'user.index.export.ALL', 'user.tag.view.ALL', 'user.tag.add.ALL', 'user.role.view.ALL',
     // 活动管理
     'activity.index.view.ALL', 'activity.index.create.ALL', 'activity.index.update.ALL', 'activity.index.delete.ALL', 'activity.index.export.ALL', 'activity.index.clone.ALL', 'activity.approval.submit.ALL', 'activity.approval.approve.ALL', 'activity.config.edit.ALL', 'activity.stats.view.ALL', 'activity.template.view.ALL',
     // 奖励管理
@@ -361,7 +357,7 @@ export const RoleLabels: Record<AdminRole, string> = {
   viewer: '只读'
 }
 
-// 权限显示名称 (与canonical-permissions-90.txt一致)
+// 权限显示名称 (与canonical-permissions-94.txt一致)
 export const PermissionLabels: Record<Permission, string> = {
   // 仪表盘
   'dashboard.index.view.ALL': '查看仪表盘',
@@ -382,10 +378,6 @@ export const PermissionLabels: Record<Permission, string> = {
   'user.tag.view.ALL': '查看标签',
   'user.tag.add.ALL': '添加标签',
   'user.role.view.ALL': '查看用户角色',
-  'user.whitelist.add.ALL': '添加到白名单',
-  'user.whitelist.remove.ALL': '从白名单移除',
-  'user.points.view.ALL': '查看用户积分',
-  'user.points.adjust.ALL': '调整用户积分',
   // 活动管理
   'activity.index.view.ALL': '查看活动',
   'activity.index.create.ALL': '创建活动',

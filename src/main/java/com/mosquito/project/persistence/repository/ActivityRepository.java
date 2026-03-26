@@ -16,5 +16,10 @@ public interface ActivityRepository extends JpaRepository<ActivityEntity, Long>,
      */
     @Query("SELECT a FROM ActivityEntity a WHERE a.endTimeUtc < :now AND a.status IN ('RUNNING', 'PAUSED')")
     List<ActivityEntity> findExpiredActivities(@Param("now") OffsetDateTime now);
+
+    /**
+     * 分页查询指定状态的活动
+     */
+    org.springframework.data.domain.Page<ActivityEntity> findByStatus(String status, org.springframework.data.domain.Pageable pageable);
 }
 

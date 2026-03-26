@@ -37,6 +37,12 @@ public interface UserInviteRepository extends JpaRepository<UserInviteEntity, Lo
     long countDistinctInviters();
 
     /**
+     * 获取指定活动的去重邀请者数量
+     */
+    @Query("SELECT COUNT(DISTINCT u.inviterUserId) FROM UserInviteEntity u WHERE u.activityId = :activityId AND u.inviterUserId IS NOT NULL")
+    long countDistinctInvitersByActivity(@Param("activityId") Long activityId);
+
+    /**
      * 分页查询活动参与者（支持按邮箱或用户ID搜索）
      * 查询条件：email包含query或inviterUserId/inviteeUserId匹配query
      */

@@ -104,19 +104,20 @@ describe('Risk Service Contract Tests - 真实服务 URL 验证', () => {
       expect(calledUrl).not.toMatch(/\/api\/v1\/risk\//)
     })
 
-    it('toggleRule 应使用 POST /risks/rules/:id/toggle 路径', async () => {
+    it('toggleRule enabled=false 应使用 POST /risks/rules/:id/disable 路径', async () => {
       await riskService.toggleRule(123, false)
       const calledUrl = mockFetch.mock.calls[0][0] as string
-      expect(calledUrl).toMatch(/^\/api\/v1\/risks\/rules\/123\/toggle$/)
+      expect(calledUrl).toMatch(/^\/api\/v1\/risks\/rules\/123\/disable$/)
       expect(mockFetch.mock.calls[0][1]?.method).toBe('POST')
       expect(calledUrl).not.toMatch(/\/api\/v1\/risk\//)
     })
 
-    it('toggleRule 应正确传递 enabled 参数', async () => {
+    it('toggleRule enabled=true 应使用 POST /risks/rules/:id/enable 路径', async () => {
       await riskService.toggleRule(123, true)
-      const body = mockFetch.mock.calls[0][1]?.body
-      const parsedBody = JSON.parse(body)
-      expect(parsedBody.enabled).toBe(true)
+      const calledUrl = mockFetch.mock.calls[0][0] as string
+      expect(calledUrl).toMatch(/^\/api\/v1\/risks\/rules\/123\/enable$/)
+      expect(mockFetch.mock.calls[0][1]?.method).toBe('POST')
+      expect(calledUrl).not.toMatch(/\/api\/v1\/risk\//)
     })
 
     it('exportRules 应使用 /risks/rules/export 路径', async () => {

@@ -383,6 +383,7 @@ public class ApprovalController {
      */
     @PostMapping("/handle")
     @RequirePermission("approval.index.handle.ALL")
+    @Deprecated
     public ApiResponse<Map<String, Object>> handleApproval(
             @RequestBody ApprovalHandleRequest request,
             HttpServletRequest httpRequest) {

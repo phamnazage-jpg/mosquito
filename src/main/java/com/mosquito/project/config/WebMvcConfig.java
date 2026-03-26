@@ -2,6 +2,7 @@ package com.mosquito.project.config;
 
 import com.mosquito.project.persistence.repository.ApiKeyRepository;
 import com.mosquito.project.security.UserIntrospectionService;
+import com.mosquito.project.web.ApiKeyAuthInterceptor;
 import com.mosquito.project.web.UserAuthInterceptor;
 import com.mosquito.project.web.PermissionInterceptor;
 import com.mosquito.project.web.AuditInterceptor;
@@ -14,7 +15,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 
-    private final com.mosquito.project.web.ApiKeyAuthInterceptor apiKeyAuthInterceptor;
+    private final ApiKeyAuthInterceptor apiKeyAuthInterceptor;
     private final com.mosquito.project.web.RateLimitInterceptor rateLimitInterceptor;
     private final com.mosquito.project.web.ApiResponseWrapperInterceptor responseWrapperInterceptor;
     private final UserAuthInterceptor userAuthInterceptor;
@@ -30,12 +31,16 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         AppConfig appConfig,
                         com.mosquito.project.permission.PermissionCheckService permissionCheckService,
                         com.mosquito.project.service.AuditService auditService,
-                        com.mosquito.project.service.AuthService authService) {
+                        com.mosquito.project.service.AuthService authService,
+                        ApiKeyAuthInterceptor apiKeyAuthInterceptor,
+                        UserAuthInterceptor userAuthInterceptor) {
         this.env = env;
-        this.apiKeyAuthInterceptor = new com.mosquito.project.web.ApiKeyAuthInterceptor(apiKeyRepository);
+        // Use injected interceptors (Spring Beans) instead of creating new instances
+        // This allows @MockBean in tests to replace these interceptors
+        this.apiKeyAuthInterceptor = apiKeyAuthInterceptor;
         this.rateLimitInterceptor = new com.mosquito.project.web.RateLimitInterceptor(env, redisTemplateOpt);
         this.responseWrapperInterceptor = responseWrapperInterceptor;
-        this.userAuthInterceptor = new UserAuthInterceptor(authService);
+        this.userAuthInterceptor = userAuthInterceptor;
         this.adminCacheRateLimitInterceptor = new com.mosquito.project.web.AdminCacheRateLimitInterceptor(
             appConfig, redisTemplateOpt);
         this.permissionInterceptor = new PermissionInterceptor(permissionCheckService);

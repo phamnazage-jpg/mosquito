@@ -178,13 +178,11 @@ class SystemConfigService {
   }
 
   /**
-   * 创建API Key（提交审批）
-   * 返回结构化审批结果，而非明文key
+   * 创建API Key
+   * 返回明文key和消息
    */
   async createApiKey(name: string, activityId?: number): Promise<{
-    apiKeyId: number
-    recordId: number
-    status: string
+    apiKey: string
     message: string
   }> {
     const response = await authFetch(`${this.baseUrl}/keys`, {
@@ -197,12 +195,10 @@ class SystemConfigService {
     if (result.code !== 201 && result.code !== 200) {
       throw new Error(result.message || '创建API密钥失败')
     }
-    // 后端返回结构化审批结果，不再返回明文key
+    // 后端返回明文key和消息
     return {
-      apiKeyId: result.data?.apiKeyId,
-      recordId: result.data?.recordId,
-      status: result.data?.status || 'PENDING_APPROVAL',
-      message: result.data?.message || 'API Key已提交审批'
+      apiKey: result.data?.apiKey,
+      message: result.data?.message || 'API Key创建成功'
     }
   }
 

@@ -4,11 +4,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mosquito.project.persistence.repository.ApiKeyRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.util.Base64;
 import java.util.Map;
 
+@Component
 public class ApiKeyAuthInterceptor implements HandlerInterceptor {
 
     private static final String API_KEY_HEADER = "X-API-Key";

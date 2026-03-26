@@ -75,7 +75,7 @@ public class SystemService {
     /**
      * 获取配置列表
      */
-    public Map<String, Object> getConfigs(String category, String keyword) {
+    public List<Map<String, String>> getConfigs(String category, String keyword) {
         List<SystemConfigEntity> configs;
         if (category != null || keyword != null) {
             configs = configRepository.findByFilters(category, keyword);
@@ -83,7 +83,7 @@ public class SystemService {
             configs = configRepository.findAll();
         }
 
-        List<Map<String, String>> configList = configs.stream()
+        return configs.stream()
             .map(c -> {
                 Map<String, String> config = new HashMap<>();
                 config.put("key", c.getConfigKey());
@@ -95,11 +95,6 @@ public class SystemService {
                 return config;
             })
             .collect(Collectors.toList());
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("data", configList);
-        result.put("total", configList.size());
-        return result;
     }
 
     /**

@@ -15,13 +15,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Map;
-
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -53,9 +49,9 @@ class ApiKeyControllerTest {
 
     @Test
     void createApiKey_shouldReturn201WithEnvelope() throws Exception {
-        when(activityService.savePendingApiKey(any(CreateApiKeyRequest.class))).thenReturn(101L);
-        when(approvalFlowService.submitApprovalByEvent(any(), any(), anyLong(), any(), anyLong(), any(), any()))
-            .thenReturn(Map.of("recordId", 1001L));
+        // 当前实现直接创建API Key并返回201，不再走审批流程
+        when(activityService.generateApiKey(any(CreateApiKeyRequest.class))).thenReturn("test-generated-api-key");
+
         CreateApiKeyRequest request = new CreateApiKeyRequest();
         request.setActivityId(1L);
         request.setName("test");
@@ -65,34 +61,10 @@ class ApiKeyControllerTest {
                 .content(objectMapper.writeValueAsString(request))
                 .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
                 .header("Authorization", "Bearer test-token"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.code").value(200))
-            .andExpect(jsonPath("$.data.apiKeyId").value(101))
-            .andExpect(jsonPath("$.data.recordId").value(1001))
-            .andExpect(jsonPath("$.data.status").exists());
-    }
-
-    @Test
-    void createApiKey_shouldReturnConflict_whenApprovalSubmitFailsAndRollbackFails() throws Exception {
-        when(activityService.savePendingApiKey(any(CreateApiKeyRequest.class))).thenReturn(202L);
-        when(approvalFlowService.submitApprovalByEvent(any(), any(), anyLong(), any(), anyLong(), any(), any()))
-            .thenThrow(new RuntimeException("approval service unavailable"));
-        doThrow(new RuntimeException("rollback failed")).when(activityService).revokeApiKey(202L);
-
-        CreateApiKeyRequest request = new CreateApiKeyRequest();
-        request.setActivityId(1L);
-        request.setName("test-fail");
-
-        mockMvc.perform(post("/api/v1/keys")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-                .header("X-API-Key", TestAuthSupport.RAW_API_KEY)
-                .header("Authorization", "Bearer test-token"))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value(409))
-            .andExpect(jsonPath("$.message").value("审批服务异常，无法执行敏感操作"));
-
-        verify(activityService).revokeApiKey(202L);
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.code").value(201))
+            .andExpect(jsonPath("$.data.apiKey").value("test-generated-api-key"))
+            .andExpect(jsonPath("$.data.message").value("API Key创建成功"));
     }
 
     @Test

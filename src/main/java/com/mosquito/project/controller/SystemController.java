@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 系统配置控制器
@@ -105,11 +106,11 @@ public class SystemController {
      */
     @GetMapping("/configs")
     @RequirePermission(PERM_SYSTEM_VIEW)
-    public ResponseEntity<ApiResponse<Map<String, Object>>> getConfigs(
+    public ResponseEntity<ApiResponse<List<Map<String, String>>>> getConfigs(
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String keyword) {
 
-        Map<String, Object> data = systemService.getConfigs(category, keyword);
+        List<Map<String, String>> data = systemService.getConfigs(category, keyword);
         return ResponseEntity.ok(ApiResponse.success(data));
     }
 

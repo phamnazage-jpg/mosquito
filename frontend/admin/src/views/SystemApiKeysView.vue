@@ -274,8 +274,8 @@ const createKey = async () => {
   try {
     loading.value = true
     const result = await systemConfigService.createApiKey(newKey.value.name, newKey.value.activityId)
-    // 显示审批结果提示，不展示明文key
-    showMessage(`${result.message} (审批记录ID: ${result.recordId})`, 'success')
+    // 显示创建结果，明文key仅显示一次
+    showMessage(`${result.message}，密钥: ${result.apiKey}`, 'success')
     await loadApiKeys()
   } catch (error: any) {
     showMessage(error.message || '创建API密钥失败', 'error')

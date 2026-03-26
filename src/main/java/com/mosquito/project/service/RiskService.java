@@ -139,7 +139,7 @@ public class RiskService {
     /**
      * 处理风险告警
      * PRD要求: 支持分级处置（警告/限制/冻结/封禁）
-     * 注意: handlerId必须从JWT获取，不可从请求体读取（安全修复）
+     * 注意: handlerId必须从JWT获取，不可从请求体读取（防止伪造）
      */
     public boolean handleAlert(Long id, Map<String, Object> request, Long currentUserId) {
         Optional<RiskAlertEntity> optAlert = alertRepository.findById(id);
@@ -147,9 +147,34 @@ public class RiskService {
 
         RiskAlertEntity alert = optAlert.get();
 
-        // 获取处置动作，默认为WARNING
+        // 获取处置动作，默认为WARNING；兼容前端发送的 'close' 直接关闭动作
         String action = request.get("action") != null ? request.get("action").toString() : ACTION_WARNING;
-        String comment = request.get("comment") != null ? request.get("comment").toString() : null;
+        // 兼容前端发送的 remark 字段
+        String comment = request.get("comment") != null ? request.get("comment").toString()
+            : (request.get("remark") != null ? request.get("remark").toString() : null);
+
+        // 'close' 动作：直接关闭告警，不执行业务处置
+        if ("close".equalsIgnoreCase(action)) {
+            alert.setStatus("RESOLVED");
+            alert.setHandlerId(currentUserId);
+            alert.setHandlerComment("关闭" + (comment != null ? ": " + comment : ""));
+            alert.setHandledAt(OffsetDateTime.now(ZoneOffset.UTC));
+            alertRepository.save(alert);
+
+            if (auditService != null) {
+                Map<String, Object> details = new HashMap<>();
+                details.put("alertId", id);
+                details.put("action", "CLOSE");
+                details.put("handlerId", currentUserId);
+                details.put("relatedUserId", alert.getRelatedUserId());
+                details.put("comment", comment);
+                auditService.recordAuditLog(details);
+            }
+
+            log.info("风险告警已关闭: alertId={}, handlerId={}", id, currentUserId);
+            return true;
+        }
+
         // 强制使用当前登录用户ID，不再从请求体读取（防止handlerId伪造）
         Long handlerId = currentUserId;
 
@@ -490,17 +515,24 @@ public class RiskService {
 
     /**
      * 保存待审批的风控规则
+     * 兼容前端发送的简化格式 {type, target, status}
      */
     public Long savePendingRule(Map<String, Object> request) {
         RiskRuleEntity rule = new RiskRuleEntity();
-        rule.setName(request.get("name").toString());
+        // 兼容 name 字段缺失（前端快速创建场景）
+        String name = request.get("name") != null ? request.get("name").toString() : "新规则_" + System.currentTimeMillis();
+        rule.setName(name);
         // 兼容 riskType 和 type 两种字段名（前端使用 riskType，后端旧接口使用 type）
         String riskType = request.containsKey("riskType")
             ? request.get("riskType").toString()
-            : request.get("type").toString();
+            : (request.containsKey("type") ? request.get("type").toString() : "CUSTOM");
         rule.setRiskType(riskType);
-        rule.setConditionExpr(request.get("condition").toString());
-        rule.setAction(request.get("action").toString());
+        // 兼容 condition 字段缺失
+        String condition = request.get("condition") != null ? request.get("condition").toString() : "always=true";
+        rule.setConditionExpr(condition);
+        // 兼容 action 字段缺失
+        String action = request.get("action") != null ? request.get("action").toString() : "LOG";
+        rule.setAction(action);
         if (request.get("actionParams") != null) {
             rule.setActionParams(request.get("actionParams").toString());
         }

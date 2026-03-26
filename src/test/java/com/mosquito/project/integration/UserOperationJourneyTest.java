@@ -2,9 +2,11 @@ package com.mosquito.project.integration;
 
 import com.mosquito.project.dto.CreateActivityRequest;
 import com.mosquito.project.dto.CreateApiKeyRequest;
+import com.mosquito.project.permission.PermissionCheckService;
 import com.mosquito.project.security.IntrospectionResponse;
 import com.mosquito.project.security.UserIntrospectionService;
 import com.mosquito.project.service.ActivityService;
+import com.mosquito.project.service.AuthService;
 import com.mosquito.project.web.UrlValidator;
 import io.restassured.RestAssured;
 import io.restassured.builder.RequestSpecBuilder;
@@ -20,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
@@ -35,7 +38,9 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
@@ -47,6 +52,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("用户操作完整流程测试")
 @Tag("journey")
 @EnabledIfSystemProperty(named = "journey.test.enabled", matches = "true")
+@Import(com.mosquito.project.config.TestSecurityConfig.class)
 public class UserOperationJourneyTest {
 
     @LocalServerPort
@@ -59,7 +65,16 @@ public class UserOperationJourneyTest {
     private UserIntrospectionService userIntrospectionService;
 
     @MockBean
+    private AuthService authService;
+
+    @MockBean
+    private PermissionCheckService permissionCheckService;
+
+    @MockBean
     private UrlValidator urlValidator;
+
+    @MockBean
+    private com.mosquito.project.permission.ApprovalFlowService approvalFlowService;
 
     @Container
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:15-alpine")
@@ -118,7 +133,7 @@ public class UserOperationJourneyTest {
             .then()
                 .statusCode(200)
                 .body("code", is(200))
-                .body("data.id", hasItem(activityId.intValue()));
+                .body("data.content.id", hasItem(activityId.intValue()));
 
             given()
             .when()
@@ -266,7 +281,7 @@ public class UserOperationJourneyTest {
                 .get("/r/" + code)
             .then()
                 .statusCode(302)
-                .header("Location", is(originalUrl));
+                .header("Location", startsWith(originalUrl + "&tracking_id="));
 
             given()
             .when()
@@ -290,6 +305,33 @@ public class UserOperationJourneyTest {
         response.setJti("test-jti");
         when(userIntrospectionService.introspect(anyString())).thenReturn(response);
         when(urlValidator.isAllowedUrl(anyString())).thenReturn(true);
+
+        // Mock AuthService for UserAuthInterceptor
+        AuthService.TokenInfo tokenInfo = new AuthService.TokenInfo(userId, Instant.now().plusSeconds(3600));
+        when(authService.validateToken(anyString())).thenReturn(tokenInfo);
+
+        AuthService.UserInfo userInfo = new AuthService.UserInfo(
+            userId,
+            "test-user",
+            null,
+            "Test User",
+            1L,
+            List.of("USER"),
+            List.of("activity:read", "share:read", "activity:create", "keys:create")
+        );
+        when(authService.getUserById(userId)).thenReturn(userInfo);
+
+        // Mock PermissionCheckService for PermissionInterceptor
+        when(permissionCheckService.hasPermission(anyLong(), anyString())).thenReturn(true);
+        when(permissionCheckService.hasRole(anyLong(), anyString())).thenReturn(true);
+        when(permissionCheckService.getUserDataScope(anyLong())).thenReturn("ALL");
+        // Mock canAccessData to always return true (bypasses data scope checks)
+        when(permissionCheckService.canAccessData(anyLong(), anyLong(), anyLong(), anyLong())).thenReturn(true);
+        when(permissionCheckService.canAccessData(anyLong(), any(), any(), any())).thenReturn(true);
+
+        // Mock ApprovalFlowService for ApiKeyController
+        when(approvalFlowService.submitApprovalByEvent(anyString(), anyString(), anyLong(), anyString(), anyLong(), anyString(), anyString()))
+            .thenReturn(Map.of("recordId", 1L));
     }
 
     private void ensureApiKey() {

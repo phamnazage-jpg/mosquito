@@ -617,9 +617,9 @@ public class ApprovalFlowService {
         try {
             Long rewardId = record.getBizId();
             log.info("奖励审批通过回调: rewardId={}", rewardId);
-            // 奖励发放已在审批通过时统一处理（RewardService.approveReward中已设置为GRANTED）
+            // 奖励状态已在审批通过时设置为APPROVED（等待发放），需人工确认后调用grantReward发放
             // 此处仅记录审计日志
-            log.info("奖励审批通过并已发放: rewardId={}", rewardId);
+            log.info("奖励审批通过（待发放）: rewardId={}", rewardId);
         } catch (Exception e) {
             log.error("奖励审批通过回调失败: recordId={}, rewardId={}, error={}",
                 record.getId(), record.getBizId(), e.getMessage(), e);

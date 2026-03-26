@@ -17,12 +17,12 @@
               <div class="mos-muted text-xs">更新时间：{{ formatDate(alert.updatedAt) }}</div>
             </div>
             <div class="flex flex-col items-end gap-2 text-xs text-mosquito-ink/70">
-              <span class="rounded-full bg-mosquito-accent/10 px-2 py-1 text-[10px] font-semibold text-mosquito-brand">{{ alert.status }}</span>
+              <span class="rounded-full bg-mosquito-accent/10 px-2 py-1 text-[10px] font-semibold text-mosquito-brand">{{ statusDisplayMap[alert.status] || alert.status }}</span>
               <div class="flex items-center gap-2">
                 <PermissionButton
                   permission="risk.alert.handle.ALL"
                   variant="secondary"
-                  :disabled="alert.status !== '未处理'"
+                  :disabled="alert.status !== 'PENDING'"
                   @click="updateAlert(alert, 'process')"
                 >
                   <span class="!py-1 !px-2 !text-xs">处理</span>
@@ -30,7 +30,7 @@
                 <PermissionButton
                   permission="risk.alert.handle.ALL"
                   variant="secondary"
-                  :disabled="alert.status === '已关闭'"
+                  :disabled="alert.status === 'RESOLVED' || alert.status === 'CLOSED'"
                   @click="updateAlert(alert, 'close')"
                 >
                   <span class="!py-1 !px-2 !text-xs">关闭</span>
@@ -38,7 +38,7 @@
                 <PermissionButton
                   permission="risk.index.audit.ALL"
                   variant="primary"
-                  :disabled="alert.status !== '待审核'"
+                  :disabled="alert.status !== 'UNDER_REVIEW'"
                   @click="auditAlert(alert)"
                 >
                   <span class="!py-1 !px-2 !text-xs">审核</span>
@@ -111,6 +111,7 @@ import { useAuditStore } from '../stores/audit'
 import ListSection from '../components/ListSection.vue'
 import PermissionButton from '../components/PermissionButton.vue'
 import { transitionAlertStatus, type AlertAction } from '../utils/risk'
+import { riskService } from '../services/risk'
 
 type RiskItem = {
   id: string
@@ -124,8 +125,18 @@ type RiskAlert = {
   id: string
   title: string
   detail: string
-  status: '未处理' | '处理中' | '已关闭'
+  status: 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'RESOLVED' | 'REJECTED' | 'CLOSED'
   updatedAt: string
+}
+
+// 后端状态到中文展示的映射
+const statusDisplayMap: Record<RiskAlert['status'], string> = {
+  'PENDING': '未处理',
+  'UNDER_REVIEW': '待审核',
+  'APPROVED': '已审核',
+  'RESOLVED': '已处理',
+  'REJECTED': '已拒绝',
+  'CLOSED': '已关闭'
 }
 
 const risks = ref<RiskItem[]>([])
@@ -201,6 +212,8 @@ const toggleRisk = async (item: RiskItem) => {
 
 const updateAlert = async (alertItem: RiskAlert, action: AlertAction) => {
   try {
+    // audit 动作由 auditAlert 函数处理
+    if (action === 'audit') return
     // 转换 action: 'process' -> 'handle'
     const apiAction: 'handle' | 'close' = action === 'process' ? 'handle' : action
     await service.handleRiskAlert(alertItem.id, apiAction)
@@ -208,7 +221,7 @@ const updateAlert = async (alertItem: RiskAlert, action: AlertAction) => {
     if (nextStatus === alertItem.status) return
     alertItem.status = nextStatus
     alertItem.updatedAt = new Date().toISOString()
-    auditStore.addLog(nextStatus === '已关闭' ? '关闭风险告警' : '处理风险告警', alertItem.title)
+    auditStore.addLog(nextStatus === 'CLOSED' ? '关闭风险告警' : '处理风险告警', alertItem.title)
   } catch (error) {
     console.error('处理风险告警失败:', error)
     window.alert('操作失败: ' + (error as Error).message)
@@ -225,7 +238,7 @@ const auditAlert = async (alertItem: RiskAlert) => {
       comment: '审核通过'
     })
 
-    alertItem.status = '已审核'
+    alertItem.status = 'APPROVED'
     alertItem.updatedAt = new Date().toISOString()
     auditStore.addLog('审核风控告警', alertItem.title)
   } catch (error) {

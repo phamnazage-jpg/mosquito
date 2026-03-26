@@ -301,18 +301,29 @@ public class RiskController {
     }
 
     /**
-     * 启用/禁用规则
+     * 启用规则
+     * 对应权限: risk.rule.enable.ALL
      */
-    @PostMapping("/rules/{id}/toggle")
+    @PostMapping("/rules/{id}/enable")
     @RequirePermission("risk.rule.enable.ALL")
-    public ResponseEntity<ApiResponse<Void>> toggleRule(
-            @PathVariable Long id,
-            @RequestBody Map<String, Boolean> request) {
-
-        boolean enabled = request.getOrDefault("enabled", true);
-        boolean success = riskService.toggleRule(id, enabled);
+    public ResponseEntity<ApiResponse<Void>> enableRule(@PathVariable Long id) {
+        boolean success = riskService.toggleRule(id, true);
         if (success) {
-            return ResponseEntity.ok(ApiResponse.success(null, "规则状态已更新"));
+            return ResponseEntity.ok(ApiResponse.success(null, "规则已启用"));
+        }
+        return ResponseEntity.ok(ApiResponse.error(404, "规则不存在"));
+    }
+
+    /**
+     * 禁用规则
+     * 对应权限: risk.rule.enable.ALL (与启用共用同一权限码，符合canonical-94基线)
+     */
+    @PostMapping("/rules/{id}/disable")
+    @RequirePermission("risk.rule.enable.ALL")
+    public ResponseEntity<ApiResponse<Void>> disableRule(@PathVariable Long id) {
+        boolean success = riskService.toggleRule(id, false);
+        if (success) {
+            return ResponseEntity.ok(ApiResponse.success(null, "规则已禁用"));
         }
         return ResponseEntity.ok(ApiResponse.error(404, "规则不存在"));
     }

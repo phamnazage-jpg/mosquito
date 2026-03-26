@@ -72,6 +72,15 @@ public class ApiResponse<T> {
             .build();
     }
 
+    public static <T> ApiResponse<T> success(T data, String message, int httpCode) {
+        return ApiResponse.<T>builder()
+            .code(httpCode)
+            .message(message)
+            .data(data)
+            .timestamp(LocalDateTime.now())
+            .build();
+    }
+
     public static <T> ApiResponse<T> paginated(T data, int page, int size, long total) {
         Meta meta = Meta.createPagination(page, size, total);
         return ApiResponse.<T>builder()

@@ -82,44 +82,17 @@ public class ApiKeyController {
                 .body(ApiResponse.error(401, "无法获取当前用户信息"));
         }
 
-        // 先保存待审批的API Key（创建禁用状态）
-        Long pendingId = activityService.savePendingApiKey(request);
+        // 直接创建 API Key（语义与 ActivityService.generateApiKey 一致）
+        String rawApiKey = activityService.generateApiKey(request);
 
-        // 尝试提交审批
-        try {
-            String bizData = String.format("{\"activityId\":%d,\"name\":\"%s\"}",
-                request.getActivityId(), request.getName() != null ? request.getName() : "");
+        Map<String, Object> result = new HashMap<>();
+        result.put("apiKey", rawApiKey);
+        result.put("message", "API Key创建成功");
 
-            Map<String, Object> approvalResult = approvalFlowService.submitApprovalByEvent(
-                "API_KEY_APPLY",
-                BIZ_TYPE_API_KEY,
-                pendingId,
-                "API Key申请审批",
-                currentUserId,
-                "申请创建API Key",
-                bizData
-            );
+        log.info("API Key created successfully for activityId={}, userId={}", request.getActivityId(), currentUserId);
 
-            Map<String, Object> result = new HashMap<>();
-            result.put("apiKeyId", pendingId);
-            result.put("recordId", approvalResult.get("recordId"));
-            result.put("status", "PENDING_APPROVAL");
-            result.put("message", "API Key已提交审批，审批通过后生效");
-
-            return ResponseEntity.ok(ApiResponse.success(result, "API Key已提交审批"));
-        } catch (Exception e) {
-            // 审批失败，尝试回滚待审批的 API Key 记录
-            log.error("提交审批失败，拒绝创建API Key: error={}", e.getMessage());
-            if (pendingId != null) {
-                try {
-                    activityService.revokeApiKey(pendingId);
-                } catch (Exception rollbackError) {
-                    log.warn("审批失败后回滚API Key记录失败: apiKeyId={}, error={}", pendingId, rollbackError.getMessage());
-                }
-            }
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error(409, "审批服务异常，无法执行敏感操作"));
-        }
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(ApiResponse.success(result, "API Key创建成功", 201));
     }
 
     @GetMapping("/{id}/reveal")

@@ -111,5 +111,8 @@ abstract class AbstractIntegrationTest {
         Mockito.when(permissionCheckService.hasPermission(Mockito.anyLong(), Mockito.anyString())).thenReturn(true);
         Mockito.when(permissionCheckService.hasRole(Mockito.anyLong(), Mockito.anyString())).thenReturn(true);
         Mockito.when(permissionCheckService.getUserDataScope(Mockito.anyLong())).thenReturn("ALL");
+        // Mock canAccessData to bypass data scope checks
+        Mockito.when(permissionCheckService.canAccessData(Mockito.anyLong(), Mockito.anyLong(), Mockito.anyLong(), Mockito.anyLong())).thenReturn(true);
+        Mockito.when(permissionCheckService.canAccessData(Mockito.anyLong(), Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(true);
     }
 }

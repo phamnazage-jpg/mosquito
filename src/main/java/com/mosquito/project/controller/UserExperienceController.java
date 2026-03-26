@@ -8,6 +8,8 @@ import com.mosquito.project.service.PosterRenderService;
 import com.mosquito.project.service.ShareConfigService;
 import com.mosquito.project.service.ActivityService;
 import com.mosquito.project.persistence.repository.UserInviteRepository;
+import com.mosquito.project.persistence.repository.ActivityRepository;
+import com.mosquito.project.persistence.entity.ActivityEntity;
 import com.mosquito.project.domain.Activity;
 import com.mosquito.project.domain.User;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -37,17 +40,20 @@ public class UserExperienceController {
     private final PosterRenderService posterRenderService;
     private final ShareConfigService shareConfigService;
     private final ActivityService activityService;
+    private final ActivityRepository activityRepository;
     private final com.mosquito.project.persistence.repository.UserRewardRepository userRewardRepository;
 
     public UserExperienceController(ShortLinkService shortLinkService, UserInviteRepository userInviteRepository,
                                     PosterRenderService posterRenderService, ShareConfigService shareConfigService,
                                     ActivityService activityService,
+                                    ActivityRepository activityRepository,
                                     com.mosquito.project.persistence.repository.UserRewardRepository userRewardRepository) {
         this.shortLinkService = shortLinkService;
         this.userInviteRepository = userInviteRepository;
         this.posterRenderService = posterRenderService;
         this.shareConfigService = shareConfigService;
         this.activityService = activityService;
+        this.activityRepository = activityRepository;
         this.userRewardRepository = userRewardRepository;
     }
 
@@ -75,6 +81,52 @@ public class UserExperienceController {
             return ((Integer) userIdObj).longValue();
         }
         return null;
+    }
+
+    /**
+     * 获取活动列表（用户态）
+     * 不需要管理员权限，返回所有进行中的活动
+     * 用于H5用户端获取活动上下文
+     */
+    @GetMapping("/activities")
+    public ResponseEntity<ApiResponse<List<ActivitySummaryDto>>> getActivities(
+            @RequestParam(required = false, defaultValue = "0") int page,
+            @RequestParam(required = false, defaultValue = "20") int size) {
+        int p = Math.max(0, page);
+        int s = Math.max(1, Math.min(size, 100));
+        var pageable = org.springframework.data.domain.PageRequest.of(p, s,
+            org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+        var entityPage = activityRepository.findByStatus("RUNNING", pageable);
+
+        List<ActivitySummaryDto> list = entityPage.getContent().stream()
+            .map(e -> new ActivitySummaryDto(
+                e.getId(),
+                e.getName(),
+                e.getStartTimeUtc() != null ? e.getStartTimeUtc().toInstant().atZone(ZoneId.systemDefault()).toString() : null,
+                e.getEndTimeUtc() != null ? e.getEndTimeUtc().toInstant().atZone(ZoneId.systemDefault()).toString() : null
+            ))
+            .collect(Collectors.toList());
+
+        return ResponseEntity.ok(ApiResponse.success(list));
+    }
+
+    public static class ActivitySummaryDto {
+        private Long id;
+        private String name;
+        private String startTime;
+        private String endTime;
+
+        public ActivitySummaryDto(Long id, String name, String startTime, String endTime) {
+            this.id = id;
+            this.name = name;
+            this.startTime = startTime;
+            this.endTime = endTime;
+        }
+
+        public Long getId() { return id; }
+        public String getName() { return name; }
+        public String getStartTime() { return startTime; }
+        public String getEndTime() { return endTime; }
     }
 
     @GetMapping("/invitation-info")

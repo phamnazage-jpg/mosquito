@@ -19,8 +19,8 @@ DIFF_REPORT="$SCRIPT_DIR/permission_diff_report.md"
 # 清理旧文件
 rm -f "$BACKEND_PERMS" "$FRONTEND_PERMS" "$DB_PERMS" "$CANONICAL_PERMS" "$DIFF_REPORT"
 
-echo "0. 加载Canonical 90基线..."
-CANONICAL_FILE="$PROJECT_DIR/src/test/resources/permission/canonical-permissions-90.txt"
+echo "0. 加载Canonical 94基线..."
+CANONICAL_FILE="$PROJECT_DIR/src/test/resources/permission/canonical-permissions-94.txt"
 if [ -f "$CANONICAL_FILE" ]; then
     grep -v '^#' "$CANONICAL_FILE" | grep -v '^$' | sort -u > "$CANONICAL_PERMS" || true
 fi

@@ -131,6 +131,7 @@ public class PermissionCodeResolver {
         addAlias("risk.rule.edit", "risk.rule.edit.ALL");
         addAlias("risk.rule.delete", "risk.rule.delete.ALL");
         addAlias("risk.rule.enable", "risk.rule.enable.ALL");
+        // risk.rule.disable 使用 risk.rule.enable.ALL（已在canonical-94基线中）
 
         // 仪表盘监控权限
         addAlias("dashboard.monitor.view", "dashboard.monitor.view.ALL");

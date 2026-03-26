@@ -15,6 +15,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -216,7 +217,7 @@ class PermissionCanonicalMigrationTest {
         Set<String> permissions = new HashSet<>();
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(
-                    getClass().getClassLoader().getResourceAsStream("permission/canonical-permissions-90.txt"),
+                    getClass().getClassLoader().getResourceAsStream("permission/canonical-permissions-94.txt"),
                     StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
@@ -273,13 +274,14 @@ class PermissionCanonicalMigrationTest {
         if (dockerHost != null && !dockerHost.isBlank()) {
             if (dockerHost.startsWith("unix://")) {
                 Path socketPath = Path.of(dockerHost.substring("unix://".length()));
-                return Files.exists(socketPath);
+                return Files.exists(socketPath, LinkOption.NOFOLLOW_LINKS);
             }
             return true;
         }
 
+        // Check /var/run/docker.sock (may be a symlink to podman socket)
         Path dockerSock = Path.of("/var/run/docker.sock");
-        if (Files.exists(dockerSock)) {
+        if (Files.exists(dockerSock, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(dockerSock)) {
             return true;
         }
 
@@ -289,7 +291,7 @@ class PermissionCanonicalMigrationTest {
         }
 
         try (Stream<Path> userDirs = Files.list(runUser)) {
-            return userDirs.anyMatch(dir -> Files.exists(dir.resolve("podman/podman.sock")));
+            return userDirs.anyMatch(dir -> Files.exists(dir.resolve("podman/podman.sock"), LinkOption.NOFOLLOW_LINKS));
         } catch (Exception e) {
             return false;
         }

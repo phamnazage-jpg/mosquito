@@ -40,7 +40,7 @@
     "dev": "vite",
     "build": "vue-tsc && vite build",
     "preview": "vite preview",
-    "type-check": "vue-tsc --noEmit",
+    "type-check": "vue-tsc -p tsconfig.check.json --noEmit",
     "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
     "format": "prettier --write src/",
     "test:e2e": "cd e2e && npx playwright test --config=playwright.config.ts",
@@ -58,6 +58,7 @@
     "axios": "^1.6.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.58.2",
     "@types/node": "^20.10.0",
     "@vitejs/plugin-vue": "^4.5.0",
     "@vue/eslint-config-prettier": "^8.0.0",
@@ -66,6 +67,7 @@
     "autoprefixer": "^10.4.17",
     "eslint": "^8.56.0",
     "eslint-plugin-vue": "^9.19.0",
+    "playwright": "^1.58.2",
     "postcss": "^8.4.33",
     "prettier": "^3.1.0",
     "tailwindcss": "^3.4.1",

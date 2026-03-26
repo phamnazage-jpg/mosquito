@@ -475,7 +475,33 @@ export const apiDataService = {
   },
 
   /**
+   * 添加审批意见（不改变审批状态）
+   * @param recordId 审批记录ID
+   * @param comment 审批意见
+   */
+  async addComment(recordId: number, comment: string) {
+    try {
+      const response = await fetch(`${baseUrl}/api/v1/approval/records/${recordId}/comment`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ comment })
+      })
+      const result = await response.json()
+      if (!response.ok) {
+        throw new Error(result?.message || '添加审批意见失败')
+      }
+      return result?.data ?? true
+    } catch (error) {
+      console.error('Failed to add comment:', error)
+      throw error
+    }
+  },
+
+  /**
    * 批量处理审批（通过/拒绝/转交）
+   * 使用新批量接口：
+   * - 批量通过/拒绝: POST /api/v1/approval/batch (approval.index.batch.ALL)
+   * - 批量转交: POST /api/v1/approval/batch-transfer (approval.index.batch.transfer.ALL)
    * @param recordIds 审批记录ID数组
    * @param action 操作类型: APPROVE(通过), REJECT(拒绝), TRANSFER(转交)
    * @param comment 审批意见
@@ -483,7 +509,12 @@ export const apiDataService = {
    */
   async batchHandleApproval(recordIds: string[], action: string, comment?: string) {
     try {
-      const response = await fetch(`${baseUrl}/api/v1/approval/batch-handle`, {
+      // 根据操作类型选择接口
+      const endpoint = action === 'TRANSFER'
+        ? `${baseUrl}/api/v1/approval/batch-transfer`
+        : `${baseUrl}/api/v1/approval/batch`;
+
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify({
@@ -991,13 +1022,14 @@ export const apiDataService = {
 
   async toggleRiskRule(id: string, enabled: boolean = true) {
     try {
-      const response = await fetch(`${baseUrl}/api/v1/risks/rules/${id}/toggle`, {
+      // 使用独立的启用/禁用端点（支持不同权限控制）
+      const endpoint = enabled ? 'enable' : 'disable'
+      const response = await fetch(`${baseUrl}/api/v1/risks/rules/${id}/${endpoint}`, {
         method: 'POST',
         headers: {
           ...getAuthHeaders(),
           'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ enabled })
+        }
       })
       const payload = await response.json()
       if (!response.ok) {

@@ -1,14 +1,14 @@
 # 权限码一致性校验报告
 
-生成时间: 2026-03-22 21:33:26
+生成时间: 2026-03-26 00:49:06
 
 ## 四维统计
 
 | 来源 | 权限码数量 |
 |------|------------|
-| Canonical基线 | 90 |
+| Canonical基线 | 94 |
 | 前端 | 94 |
-| 数据库 | 90 |
+| 数据库 | 94 |
 | 后端 | 94 |
 
 ## Canonical基线覆盖率
@@ -21,23 +21,11 @@
 
 ## 额外权限码分析（不在Canonical基线中）
 
-### 前端独有权限码 (不在Canonical基线中): 4
-
-user.points.adjust.ALL
-user.points.view.ALL
-user.whitelist.add.ALL
-user.whitelist.remove.ALL
-
+### 前端独有权限码 (不在Canonical基线中): 0
 
 ### 数据库独有权限码 (不在Canonical基线中): 0
 
-### 后端独有权限码 (不在Canonical基线中): 4
-
-user.points.adjust.ALL
-user.points.view.ALL
-user.whitelist.add.ALL
-user.whitelist.remove.ALL
-
+### 后端独有权限码 (不在Canonical基线中): 0
 
 ## Canonical基线缺失项
 

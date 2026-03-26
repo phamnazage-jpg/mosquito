@@ -33,7 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     "app.rate-limit.per-minute=2",
     "spring.cache.type=simple",
     "mosquito.callback.allow-localhost=true",
-    "mosquito.callback.require.device.fingerprint=false"
+    "mosquito.callback.require.device.fingerprint=false",
+    "spring.flyway.enabled=false"
 })
 class CallbackControllerIntegrationTest {
 

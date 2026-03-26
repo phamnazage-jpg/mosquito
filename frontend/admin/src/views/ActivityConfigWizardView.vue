@@ -25,12 +25,14 @@
 
       <div v-if="currentStep === 1" class="space-y-4">
         <div>
-          <label class="text-xs font-semibold text-mosquito-ink/70">目标人群</label>
-          <input class="mos-input mt-2 w-full" v-model="form.audience" />
+          <label class="text-xs font-semibold text-mosquito-ink/70">目标用户ID列表</label>
+          <input class="mos-input mt-2 w-full" v-model="form.userIdsInput" placeholder="逗号分隔的用户ID，如: 1001,1002,1003" />
+          <p class="text-xs text-gray-500 mt-1">留空表示不限用户</p>
         </div>
         <div>
-          <label class="text-xs font-semibold text-mosquito-ink/70">转化条件</label>
-          <input class="mos-input mt-2 w-full" v-model="form.conversion" />
+          <label class="text-xs font-semibold text-mosquito-ink/70">目标用户标签</label>
+          <input class="mos-input mt-2 w-full" v-model="form.tagsInput" placeholder="逗号分隔的标签，如: 新用户,VIP,活跃用户" />
+          <p class="text-xs text-gray-500 mt-1">留空表示不限标签</p>
         </div>
       </div>
 
@@ -125,8 +127,8 @@ const activityId = ref<number | null>(null)
 const form = ref({
   name: '裂变增长计划',
   description: '邀请好友注册，获取双倍奖励。',
-  audience: '新注册用户与邀请达人',
-  conversion: '完成注册并绑定手机号',
+  userIdsInput: '',
+  tagsInput: '',
   reward: '每邀请 1 人奖励 20 积分',
   budget: '总预算 50,000 积分',
   richContent: '<p>活动详情描述...</p>',
@@ -159,8 +161,14 @@ const loadActivity = async (id: number) => {
           const targetConfig = typeof activity.targetUsersConfig === 'string'
             ? JSON.parse(activity.targetUsersConfig)
             : activity.targetUsersConfig
-          form.value.audience = targetConfig.audience || ''
-          form.value.conversion = targetConfig.conversion || ''
+          // 新的结构化格式: {userIds: [], tags: []}
+          form.value.userIdsInput = targetConfig.userIds ? targetConfig.userIds.join(',') : ''
+          form.value.tagsInput = targetConfig.tags ? targetConfig.tags.join(',') : ''
+          // 兼容旧的 audience/conversion 格式
+          if (!targetConfig.userIds && !targetConfig.tags) {
+            form.value.userIdsInput = targetConfig.audience || ''
+            form.value.tagsInput = targetConfig.conversion || ''
+          }
         } catch (e) {
           console.warn('解析 targetUsersConfig 失败:', e)
         }
@@ -248,6 +256,13 @@ const handleImageUpload = async (event: Event) => {
     // 如果是新活动（没有活动ID），需要先创建活动
     if (!currentActivityId) {
       // 先保存基础信息创建活动
+      const userIds = form.value.userIdsInput
+        ? form.value.userIdsInput.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n))
+        : []
+      const tags = form.value.tagsInput
+        ? form.value.tagsInput.split(',').map(s => s.trim()).filter(s => s.length > 0)
+        : []
+
       const activityData = {
         name: form.value.name || '未命名活动',
         description: form.value.description,
@@ -255,8 +270,8 @@ const handleImageUpload = async (event: Event) => {
         endTime: form.value.endDate ? new Date(form.value.endDate).toISOString() : undefined,
         status: 'DRAFT' as ActivityStatus,
         targetUsersConfig: JSON.stringify({
-          audience: form.value.audience,
-          conversion: form.value.conversion
+          userIds,
+          tags
         }),
         pageContentConfig: JSON.stringify({
           description: form.value.description,
@@ -274,8 +289,8 @@ const handleImageUpload = async (event: Event) => {
       if (created && created.id) {
         currentActivityId = created.id
         activityId.value = currentActivityId
-        // 更新路由（可选，让用户可以刷新页面）
-        router.replace(`/activity-config/edit/${currentActivityId}`)
+        // 更新路由（修正路径以匹配实际路由定义）
+        router.replace(`/activity/config/${currentActivityId}`)
       } else {
         alert('请先保存活动基本信息后再上传图片')
         return
@@ -326,16 +341,25 @@ const saveConfig = async () => {
   saving.value = true
   try {
     // 统一前后端契约：四大配置字段
+    // 解析用户ID列表（逗号分隔）
+    const userIds = form.value.userIdsInput
+      ? form.value.userIdsInput.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n))
+      : []
+    // 解析标签列表（逗号分隔）
+    const tags = form.value.tagsInput
+      ? form.value.tagsInput.split(',').map(s => s.trim()).filter(s => s.length > 0)
+      : []
+
     const activityData = {
       name: form.value.name,
       description: form.value.description,
       startTime: form.value.startDate ? new Date(form.value.startDate).toISOString() : undefined,
       endTime: form.value.endDate ? new Date(form.value.endDate).toISOString() : undefined,
       status: 'DRAFT' as ActivityStatus,
-      // 目标用户配置 JSON
+      // 目标用户配置 JSON（PRD要求: 标签或ID列表）
       targetUsersConfig: JSON.stringify({
-        audience: form.value.audience,
-        conversion: form.value.conversion
+        userIds,
+        tags
       }),
       // 页面内容配置 JSON（包含富文本内容）
       pageContentConfig: JSON.stringify({
